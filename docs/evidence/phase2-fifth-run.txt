@@ -1,0 +1,59 @@
+proof	Build and execute standalone journey	2026-12-03T08:13:36.6967964Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+proof	Build and execute standalone journey	2026-12-03T08:13:37.4985998Z Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+proof	Build and execute standalone journey	2026-12-03T08:13:37.4987263Z Copyright (C) 2006-2024 The Android Open Source Project and many others.
+proof	Build and execute standalone journey	2026-12-03T08:13:37.4987790Z This program is a derivative of the QEMU CPU emulator (www.qemu.org).
+proof	Build and execute standalone journey	2026-12-03T08:13:37.4988011Z 
+proof	Build and execute standalone journey	2026-12-03T08:13:37.4988478Z   This software is licensed under the terms of the GNU General Public
+proof	Build and execute standalone journey	2026-12-03T08:13:37.4988993Z   License version 2, as published by the Free Software Foundation, and
+proof	Build and execute standalone journey	2026-12-03T08:13:37.4989483Z   may be copied, distributed, and modified under those terms.
+proof	Build and execute standalone journey	2026-12-03T08:13:37.4989818Z 
+proof	Build and execute standalone journey	2026-12-03T08:13:37.4990019Z   This program is distributed in the hope that it will be useful,
+proof	Build and execute standalone journey	2026-12-03T08:13:37.4990576Z   but WITHOUT ANY WARRANTY; without even the implied warranty of
+proof	Build and execute standalone journey	2026-12-03T08:13:37.4991064Z   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+proof	Build and execute standalone journey	2026-12-03T08:13:37.4991655Z   GNU General Public License for more details.
+proof	Build and execute standalone journey	2026-12-03T08:13:37.4991911Z 
+proof	Build and execute standalone journey	2026-12-03T08:13:37.5189326Z accel:
+proof	Build and execute standalone journey	2026-12-03T08:13:37.5189712Z 0
+proof	Build and execute standalone journey	2026-12-03T08:13:37.5189981Z KVM (version 12) is installed and usable.
+proof	Build and execute standalone journey	2026-12-03T08:13:37.5190308Z accel
+proof	Build and execute standalone journey	2026-12-03T08:13:44.3287107Z Loading local repository...                                                     
+proof	Build and execute standalone journey	2026-12-03T08:13:44.3288022Z [=========                              ] 25% Loading local repository...       
+proof	Build and execute standalone journey	2026-12-03T08:13:44.3288626Z [=========                              ] 25% Fetch remote repository...        
+proof	Build and execute standalone journey	2026-12-03T08:13:44.3289139Z [=======================================] 100% Fetch remote repository...       
+proof	Build and execute standalone journey	2026-12-03T08:13:44.7353623Z Auto-selecting single ABI x86_64
+proof	Build and execute standalone journey	2026-12-03T08:13:45.7630991Z Do you wish to create a custom hardware profile? [no] Preflight passed: all emulator readiness checks succeeded
+proof	Build and execute standalone journey	2026-12-03T08:14:41.1944950Z DROIDLAB_FILE report.json aa590a3d7a8185a41a4b7925174c0b54c943d849120f3fe5174520ea1e88ec65
+proof	Build and execute standalone journey	2026-12-03T08:14:41.2644630Z DROIDLAB_END
+proof	Build and execute standalone journey	2026-12-03T08:14:41.2645024Z DROIDLAB_FILE host_diagnostics.json 67e344e05d8527eb658360c960d7758eb18f05d56de78f72e4d5dad29d30cf4d
+proof	Build and execute standalone journey	2026-12-03T08:14:41.3015407Z DROIDLAB_END
+proof	Build and execute standalone journey	2026-12-03T08:14:41.3015888Z DROIDLAB_FILE preflight.json 975ac4873865aca0209bf6c7af4d0b641c8d05ebe3d6744c2e9e54c0a4423f04
+proof	Build and execute standalone journey	2026-12-03T08:14:41.3057388Z DROIDLAB_END
+proof	Build and execute standalone journey	2026-12-03T08:14:41.3057748Z DROIDLAB_FILE emulator.txt f8bd073cbee23cfc5a3cbfc5f0274cdb492eeaeb0d69415f617291696b98abc7
+proof	Build and execute standalone journey	2026-12-03T08:14:41.4768761Z DROIDLAB_END
+proof	Build and execute standalone journey	2026-12-03T08:14:41.4769145Z DROIDLAB_FILE logcat.txt 2e10494133925e99d1777e39b7e8aeabe7ea920b2159b844fa3bbdcf8211a83d
+proof	Build and execute standalone journey	2026-12-03T08:14:41.5754382Z DROIDLAB_END
+proof	Build and execute standalone journey	2026-12-03T08:14:41.5754809Z DROIDLAB_FILE before.xml 4af86e26b9f0e52fb28a6f1058e92969d4fa4412152ec24cf0428d2004f40570
+proof	Build and execute standalone journey	2026-12-03T08:14:41.5874791Z DROIDLAB_END
+proof	Build and execute standalone journey	2026-12-03T08:14:41.5875260Z DROIDLAB_FILE after.xml d031038ee52def92e062f9776e74e291f4032f3f7a3e440070e49f09df06b08f
+proof	Build and execute standalone journey	2026-12-03T08:14:41.5977614Z DROIDLAB_END
+proof	Build and execute standalone journey	2026-12-03T08:14:41.5977964Z DROIDLAB_FILE before.png 07e9d9719118722c5f0188ca3c040abdf994807c344624c0731eb8de0183229b
+proof	Build and execute standalone journey	2026-12-03T08:14:41.6118237Z DROIDLAB_END
+proof	Build and execute standalone journey	2026-12-03T08:14:41.6118566Z DROIDLAB_FILE after.png 962f2ab8ab48bef9846366ea578b127c707e6997308e856c8999398788dadb23
+proof	Build and execute standalone journey	2026-12-03T08:14:41.6268988Z DROIDLAB_END
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	﻿2026-12-03T08:14:41.6358391Z Post job cleanup.
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:14:41.7003764Z [command]/usr/bin/git version
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:14:41.7031230Z git version 2.56.1
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:14:41.7058264Z Temporarily overriding HOME='/home/runner/work/_temp/871bc35e-7e4c-4dee-823e-faeae86e427d' before making global git config changes
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:14:41.7059391Z Adding repository directory to the temporary git global config as a safe directory
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:14:41.7062163Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/DroidLab/DroidLab
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:14:41.7088331Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:14:41.7111951Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:14:41.7278618Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:14:41.7307297Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+proof	Complete job	﻿2026-12-03T08:14:41.7621679Z Cleaning up orphan processes
+proof	Complete job	2026-12-03T08:14:41.7888154Z Terminate orphan process: pid (2982) (adb)
+proof	Complete job	2026-12-03T08:14:41.7909803Z Terminate orphan process: pid (3030) (qemu-system-x86_64-headless)
+proof	Complete job	2026-12-03T08:14:41.7938309Z Terminate orphan process: pid (3037) (crashpad_handler)
+proof	Complete job	2026-12-03T08:14:41.7959671Z Terminate orphan process: pid (3101) (netsimd)
+proof	Complete job	2026-12-03T08:14:41.7998852Z Terminate orphan process: pid (3395) (emulator)
+proof	Complete job	2026-12-03T08:14:41.8065142Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

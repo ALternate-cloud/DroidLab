@@ -1,0 +1,152 @@
+--------- beginning of main
+12-03 08:14:40.635  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.635  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.635  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.635  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.635  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.636  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.637  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.637  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.637  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.637  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.637  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.637  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.637  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.638  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.638  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.638  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+--------- beginning of system
+12-03 08:14:40.638   552  1847 D ShortcutService: rescanPackageIfNeeded 0@com.google.android.apps.messaging, forceRescan=false , isNewApp=false
+12-03 08:14:40.638  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.638  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.638  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.638  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.pulp.PulpMddDownloadScheduleService.PulpMddRefreshDownloadTask is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+12-03 08:14:40.638  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.638  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.638  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.pulp.PulpMddMaintenanceService.PulpMddMaintenanceTask is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+12-03 08:14:40.638  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.deidentifieddata.pulptraining.PulpTrainingService.PulpTraining is scheduled to run EVERY_7_DAYS [CONTEXT service_id=173 ]
+12-03 08:14:40.638  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.638  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.639  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.639  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.topplace.TopPlaceProcessingService.TopPlaceProcessing is scheduled to run EVERY_3_DAYS [CONTEXT service_id=173 ]
+12-03 08:14:40.639  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.639  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.639  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.639  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.federated.FederatedScheduleService.FederatedLocation is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+12-03 08:14:40.639  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.federated.FederatedTaskIdentityDataService.FederatedTaskIdentityDataService is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+12-03 08:14:40.639  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.federated.FederatedJobHistoryService.FederatedJobHistoryService is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+12-03 08:14:40.639  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.639   552  1425 D ShortcutService: rescanPackageIfNeeded 0@com.google.android.apps.messaging, forceRescan=false , isNewApp=false
+12-03 08:14:40.639  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.639  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.639  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.639  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.639  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.639  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.640  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.640  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.640  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.640  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.640  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.640  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.640  3166  3215 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: null,package: com.google.android.apps.messaging}
+12-03 08:14:40.641  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.641  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.641  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.641  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.641  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.641  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.641  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.641  3166  3215 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: null,package: com.google.android.apps.messaging}
+12-03 08:14:40.642  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.642  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.642  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.642   552  1425 D ShortcutService: rescanPackageIfNeeded 0@com.google.android.apps.messaging, forceRescan=false , isNewApp=false
+12-03 08:14:40.642  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.642  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.642  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.642  3166  3215 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-03 08:14:40.642  3166  3215 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: null,package: com.google.android.apps.messaging}
+12-03 08:14:40.646  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.federated.BrellaInvocationService.BrellaInvocationServiceFirstPopulation is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+12-03 08:14:40.646   552  1847 D ShortcutService: rescanPackageIfNeeded 0@com.google.android.apps.messaging, forceRescan=false , isNewApp=false
+12-03 08:14:40.647   552  1847 D ShortcutService: rescanPackageIfNeeded 0@com.google.android.apps.messaging, forceRescan=false , isNewApp=false
+12-03 08:14:40.647  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.federated.BrellaInvocationService.BrellaInvocationServiceSecondPopulation is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+12-03 08:14:40.647  1206  1213 W .gms.persistent: Suspending all threads took: 8.778ms
+12-03 08:14:40.648  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.federated.BrellaInvocationService.BrellaInvocationServiceThirdPopulation is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+12-03 08:14:40.648  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.federated.BrellaInvocationService.BrellaInvocationServiceFourthPopulation is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+12-03 08:14:40.648  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.federated.BrellaInvocationService.BrellaInvocationServiceFifthPopulation is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+12-03 08:14:40.648  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.federated.regionfetcher.RegionMddMaintenanceService.RegionMddMaintenanceTask is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+12-03 08:14:40.650  1080  1091 I m.android.phone: Background concurrent mark compact GC freed 5874KB AllocSpace bytes, 12(460KB) LOS objects, 49% free, 3569KB/7138KB, paused 381us,624us total 487.938ms
+12-03 08:14:40.650  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.federated.regionfetcher.RegionMddDownloadScheduleService.RegionMddRefreshDownloadTask is scheduled to run EVERY_6_HOURS [CONTEXT service_id=173 ]
+12-03 08:14:40.650  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.db.backup.OdlhBackupService.OdlhBackup is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+12-03 08:14:40.650  1547  2793 I SemanticLocation: [Scheduler] Periodic Task com.google.android.gms.semanticlocationhistory.edit.EditUploadJob.EditUploadJob is scheduled to run EVERY_DAY [CONTEXT service_id=173 ]
+12-03 08:14:40.652  1080  1093 W System  : A resource failed to call AbstractCursor.close. 
+12-03 08:14:40.654  1080  1093 W System  : A resource failed to call AbstractCursor.close. 
+12-03 08:14:40.654  1080  1093 W System  : A resource failed to call AbstractCursor.close. 
+12-03 08:14:40.654  1080  1093 W System  : A resource failed to call AbstractCursor.close. 
+12-03 08:14:40.654  1080  1093 W System  : A resource failed to call AbstractCursor.close. 
+12-03 08:14:40.654  1080  1093 W System  : A resource failed to call AbstractCursor.close. 
+12-03 08:14:40.654  3339  3540 I CarrierServices: Initializing Carrier Services Logging. [CONTEXT thread_id=55 ]
+12-03 08:14:40.655  1080  1093 W System  : A resource failed to call AbstractCursor.close. 
+12-03 08:14:40.655  1080  1093 W System  : A resource failed to call AbstractCursor.close. 
+12-03 08:14:40.655  1080  1093 W System  : A resource failed to call AbstractCursor.close. 
+12-03 08:14:40.661  3166  3215 W IndexDataConverter: Cannot build sitemap pair for incomplete names ejk@4eb4c312  Google Account
+12-03 08:14:40.661  3166  3215 W IndexDataConverter: Cannot build sitemap pair for incomplete names ejk@2575f428  Digital Wellbeing & parental controls
+12-03 08:14:40.661  3166  3215 W IndexDataConverter: Cannot build sitemap pair for incomplete names ejk@a5d82892  Google
+12-03 08:14:40.661  3166  3215 W IndexDataConverter: Cannot build sitemap pair for incomplete names ejk@3d4c8308  Gesture Navigation
+12-03 08:14:40.665  1489  2859 W TimedProcessReaper: Scheduling killing of process to refresh configuration
+12-03 08:14:40.666  1489  2246 W TimedProcessReaper: Scheduling killing of process to refresh configuration
+12-03 08:14:40.673   552  1425 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-03 08:14:40.677   552  1425 D PackageManager: Clear ephemeral installer activity
+12-03 08:14:40.686   552   810 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-03 08:14:40.686   552   810 D PackageManager: Clear ephemeral installer activity
+12-03 08:14:40.686  1547  2793 I LocationHistory: [ModuleInit] Triggering settings sync one off task [CONTEXT service_id=314 ]
+12-03 08:14:40.706  1206  2476 W .gms.persistent: Long monitor contention with owner lowpool[11] (2570) at void dbyt.w(dbus, dbus, int)(:com.google.android.gms@242335041@24.23.35 (190800-646585959):18) waiters=0 in int dbyt.l(dbyf, bcsk) for 285ms
+12-03 08:14:40.718  1547  1547 I WakefulBroadcastRcvr: Processing wakeful broadcast: com.google.android.gms.checkin.CHECKIN_START_ACTION
+12-03 08:14:40.752   552   864 D ShortcutService: Saving package item com.google.android.apps.messaging to /data/system_ce/0/shortcut_service/packages/com.google.android.apps.messaging.xml
+12-03 08:14:40.758  1206  2139 I HeterodyneSyncScheduler: Scheduling Phenotype for a PhenotypeSyncImmediately(6, com.google.android.libraries.consentverifier#com.google.android.apps.wellbeing) one off with window [1, 2] in seconds [CONTEXT service_id=51 ]
+12-03 08:14:40.808   552   589 D ShortcutService: Getting shortcuts for launcher= com.google.android.apps.nexuslauncheruser=0 pkg=com.google.android.apps.messaging
+12-03 08:14:40.822  1206  1832 I RegisterSyncOperation: Register sync called by com.google.android.googlequicksearchbox, syncing since something changed [CONTEXT service_id=51 ]
+12-03 08:14:40.823   552  1847 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-03 08:14:40.823   552  1847 D PackageManager: Clear ephemeral installer activity
+12-03 08:14:40.826  3339  3537 D CompatChangeReporter: Compat change id reported: 311402873; UID 10137; state: ENABLED
+12-03 08:14:40.826  3339  3537 D CompatChangeReporter: Compat change id reported: 323349338; UID 10137; state: ENABLED
+12-03 08:14:40.833   552  1135 D CompatChangeReporter: Compat change id reported: 311402873; UID 10137; state: ENABLED
+12-03 08:14:40.834  1206  1832 I HeterodyneSyncer: Removed 0 invalid users [CONTEXT service_id=51 ]
+12-03 08:14:40.834   552  1135 D CompatChangeReporter: Compat change id reported: 323349338; UID 10137; state: ENABLED
+12-03 08:14:40.836   552  1847 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-03 08:14:40.836   552  1847 D PackageManager: Clear ephemeral installer activity
+12-03 08:14:40.839   552   810 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-03 08:14:40.839   552   810 D PackageManager: Clear ephemeral installer activity
+12-03 08:14:40.843   552   810 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-03 08:14:40.843   552   810 D PackageManager: Clear ephemeral installer activity
+12-03 08:14:40.844   552   810 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-03 08:14:40.846   552   810 D PackageManager: Clear ephemeral installer activity
+12-03 08:14:40.852   552   810 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-03 08:14:40.852   552   810 D PackageManager: Clear ephemeral installer activity
+12-03 08:14:40.856  1547  2009 V SmartDevice: [ModuleInitializer] ModuleInitializer got intent Intent { act=com.google.android.chimera.IntentOperation.NEW_MODULE (has extras) } with flag 12
+12-03 08:14:40.856  1547  2009 W ChimeraUtils: Module com.google.android.gms.smartdevice missing resource null(0)
+12-03 08:14:40.861  1206  1213 I .gms.persistent: Background concurrent mark compact GC freed 15MB AllocSpace bytes, 19(844KB) LOS objects, 49% free, 14MB/29MB, paused 9.501ms,37.274ms total 901.357ms

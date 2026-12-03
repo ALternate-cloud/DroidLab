@@ -1,0 +1,50 @@
+{
+  "passed": true,
+  "failed_checks": [],
+  "checks": {
+    "sdk_paths": {
+      "ok": true,
+      "detail": "All SDK directories present"
+    },
+    "executables": {
+      "ok": true,
+      "detail": "All required executables found"
+    },
+    "native_libraries": {
+      "ok": true,
+      "missing_libraries": [],
+      "emulator_version_rc": 0,
+      "detail": "Native libraries and emulator -version verified"
+    },
+    "avd_visibility": {
+      "ok": true,
+      "avd_home": "/tmp/proof/avd",
+      "ini_exists": true,
+      "avd_dir_exists": true,
+      "listed_avds": [
+        "proof"
+      ],
+      "detail": "AVD 'proof' visible in /tmp/proof/avd"
+    },
+    "system_image": {
+      "ok": true,
+      "configured": "system-images;android-35;google_apis;x86_64",
+      "detail": "System image source.properties verified"
+    },
+    "kvm": {
+      "ok": true,
+      "detail": "KVM device R/W and -accel-check succeeded"
+    },
+    "resources": {
+      "ok": true,
+      "mem_available_kb": 15016572,
+      "tmp_free_bytes": 90005696512,
+      "sdk_free_bytes": 90005696512,
+      "detail": "Memory and disk thresholds satisfied"
+    },
+    "adb_server": {
+      "ok": true,
+      "detail": "List of devices attached"
+    }
+  }
+}

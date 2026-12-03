@@ -107,4 +107,38 @@ Retrieved Run 3 evidence is preserved at `docs/evidence/phase2-third-report.json
   2. Decide whether viewable PNG retrieval (required by `ROADMAP.md` Phase 2 acceptance) will use an authorized short-retention workflow artifact upload or another approved channel.
   3. Request explicit authorization before dispatching Run 5.
 
-Retrieved Run 4 evidence is preserved at `docs/evidence/phase2-fourth-report.json`, `docs/evidence/phase2-fourth-host-diagnostics.json`, `docs/evidence/phase2-fourth-preflight.json`, `docs/evidence/phase2-fourth-emulator.txt`, `docs/evidence/phase2-fourth-before.xml`, `docs/evidence/phase2-fourth-logcat.txt`, and `docs/evidence/phase2-fourth-run.txt`. No fifth run was dispatched.
+Retrieved Run 4 evidence is preserved at `docs/evidence/phase2-fourth-report.json`, `docs/evidence/phase2-fourth-host-diagnostics.json`, `docs/evidence/phase2-fourth-preflight.json`, `docs/evidence/phase2-fourth-emulator.txt`, `docs/evidence/phase2-fourth-before.xml`, `docs/evidence/phase2-fourth-logcat.txt`, and `docs/evidence/phase2-fourth-run.txt`.
+
+## Fifth authorized run
+
+[Run 47064358050](https://github.com/ALternate-cloud/DroidLab/actions/runs/47064358050) executed commit `b3bfab0c62d56a48c62b4e0949d5ce2ff176bf18` on 3 December 2026 on `ubuntu-24.04` (4 vCPU `Intel(R) Xeon(R) 6973P-C`, ~15.3 GiB RAM) and **succeeded**. Before dispatch, all **58** local regression tests passed (`0` failed, `0` skipped) in `/tmp/droidlab-tests` (including `tests/test_ui.py` and `tests/test_cloud_proof.py`). The hosted job lasted 2 minutes 40 seconds (`08:11:49Z`–`08:14:51Z`; proof runner duration `55.38s`). Exactly one manual dispatch was issued, with no GitHub Actions artifact uploads and no paid services.
+
+| Step | Actual result |
+|---|---|
+| Preflight & host dependencies | Passed (`libpulse0`, `qemu-system-x86_64` `missing_libraries: []`, `emulator -version` `37.3.10.0`, `ANDROID_AVD_HOME=/tmp/proof/avd`, KVM `0o666` + `-accel-check` exit 0, ADB server ready) |
+| Android 35 boot | Passed (`emulator-5554`, `sys.boot_completed=1`, `dev.bootcomplete=1`, `init.svc.bootanim=stopped`) |
+| APK build, install & launch | Passed (`Performing Incremental Install`, `Success` in `2325 ms`; `org.droidlab.journey/.Main`, `LaunchState: COLD`, `TotalTime: 1375`, PID `1869`) |
+| UI assertion 1 (`DroidLab welcome`) | Passed (`before.xml` retrieved) |
+| Input & safe IME handling | Passed (tapped `Name` `EditText`, entered `Ada`; detected `mInputShown=true`, dismissed IME with one `keyevent 4`, verified `mInputShown=false` and `org.droidlab.journey` still in foreground) |
+| Navigation (`Continue`) & UI assertion 2 (`Hello Ada`) | Passed (universal `Selector(text="Continue", class_name="android.widget.Button", enabled=True, clickable=True, ignore_case=True)` matched `"CONTINUE"`) |
+| Navigation (`Confirm`) & UI assertion 3 (`Journey complete`) | Passed (`after.xml` retrieved) |
+| Screenshot capture & bounded log retrieval | Passed (`before.png` and `after.png` decoded, SHA-256 verified, and PNG CRC/IHDR/zlib validated locally) |
+| Structured report & log emission | Passed (`report.json` emitted first, followed by `host_diagnostics.json`, `preflight.json`, `emulator.txt`, `logcat.txt`, `before.xml`, `after.xml`, `before.png`, `after.png`) |
+
+### Screenshot verification
+
+- **Before screenshot**: `docs/evidence/phase2-fifth-before.png` — `6590` bytes, valid RGBA `320x640` PNG (`819840` decoded bytes, 5 chunks), SHA-256 `07e9d9719118722c5f0188ca3c040abdf994807c344624c0731eb8de0183229b`.
+- **After screenshot**: `docs/evidence/phase2-fifth-after.png` — `6670` bytes, valid RGBA `320x640` PNG (`819840` decoded bytes, 5 chunks), SHA-256 `962f2ab8ab48bef9846366ea578b127c707e6997308e856c8999398788dadb23`.
+- **Comparison**: `hashes_differ: true`, `dimensions_match: true`.
+
+### Limitations and Phase 2 acceptance criteria assessment
+
+- **Standalone emulator proof milestone**: **Passed.** Demonstrated bounded (`2m 40s`, well within 30 min) GitHub Actions Android 35 boot, compile/sign/install/launch, foreground verification, universal selector UI interaction, safe keyboard handling, logcat capture, viewable PNG retrieval, and clean teardown.
+- **Temporary transport boundary**: Bounded Base64 screenshot log transport (`max 204800` bytes, allowlisted `before.png` / `after.png` only) is a temporary proof-of-concept for this synthetic fixture, not the permanent screenshot architecture.
+- **Why full Phase 2 remains incomplete against `ROADMAP.md`**:
+  1. Downloadable workflow artifact uploads were not enabled (billing/token allowance remains unverified), so standard GitHub Actions artifact retrieval is not yet validated.
+  2. `/tmp/proof/app.apk` SHA-256 checksum was not recorded inside `report.json`.
+  3. A representative real native Gradle project build, reusable CI backend integration in the `droidlab` CLI (`capabilities()` remains `inspection_only`), and independent APK execution paths remain to be built.
+  4. Interactive cloud streaming, real-time input forwarding, and the visual UI/UX Studio are not implemented.
+
+Retrieved Run 5 evidence is preserved at `docs/evidence/phase2-fifth-report.json`, `docs/evidence/phase2-fifth-host-diagnostics.json`, `docs/evidence/phase2-fifth-preflight.json`, `docs/evidence/phase2-fifth-emulator.txt`, `docs/evidence/phase2-fifth-before.xml`, `docs/evidence/phase2-fifth-after.xml`, `docs/evidence/phase2-fifth-logcat.txt`, `docs/evidence/phase2-fifth-before.png`, `docs/evidence/phase2-fifth-after.png`, and `docs/evidence/phase2-fifth-run.txt`. No sixth run was dispatched.
