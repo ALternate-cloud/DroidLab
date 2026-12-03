@@ -11,15 +11,21 @@ from typing import Protocol
 from .errors import LabError
 from .ui import decode_and_validate_png
 
-SYNTHETIC_FIXTURE_PROJECT_ID = "standalone-journey-fixture"
+APPROVED_SCREENSHOT_FIXTURE_SOURCES = ("journey-fixture", "gradle-hello", "synthetic-apk")
+APPROVED_SCREENSHOT_PROJECT_IDS = ("standalone-journey-fixture",)
 MAX_BOUNDED_SCREENSHOT_BYTES = 200 * 1024
 MAX_BOUNDED_TEXT_BYTES = 500_000
 SCREENSHOT_ALLOWLIST = ("before.png", "after.png")
 
 
+def utc_now() -> datetime:
+    """Return current UTC datetime."""
+    return datetime.now(timezone.utc)
+
+
 def utc_now_iso() -> str:
     """Return an RFC 3339 UTC timestamp string."""
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    return utc_now().isoformat().replace("+00:00", "Z")
 
 
 class EvidenceTransport(Protocol):
@@ -48,10 +54,12 @@ class BoundedLogTransport:
         if not isinstance(log_text, str):
             raise LabError("missing_logs", "BoundedLogTransport requires log_text string.")
         project_id = run_context.get("project_id")
-        allow_screenshots = bool(
-            run_context.get("allow_fixture_screenshots")
-            and project_id == SYNTHETIC_FIXTURE_PROJECT_ID
+        project_source = run_context.get("project_source")
+        trusted_fixture = (
+            project_source in APPROVED_SCREENSHOT_FIXTURE_SOURCES
+            or project_id in APPROVED_SCREENSHOT_PROJECT_IDS
         )
+        allow_screenshots = bool(run_context.get("allow_fixture_screenshots") and trusted_fixture)
         return decode_bounded_log_payloads(
             log_text=log_text,
             dest_dir=dest_dir,
@@ -237,11 +245,26 @@ def manifest_from_decoded_files(
     source_revision: str | None = None,
     workflow_exit: int | None = None,
 ) -> dict:
-    """Construct an evidence manifest from decoded workflow log files."""
+    """Validate identity + revision correlation and construct a versioned evidence manifest."""
     files = decoded.get("files") or {}
-    report = {}
-    if "report.json" in files:
-        report = json.loads(Path(files["report.json"]["path"]).read_text(encoding="utf-8"))
+    if "report.json" not in files:
+        raise LabError("missing_evidence", "Workflow logs did not contain report.json.")
+    report = json.loads(Path(files["report.json"]["path"]).read_text(encoding="utf-8"))
+
+    # Strict identity & source revision correlation
+    report_exec_id = report.get("execution_id")
+    if report_exec_id and str(report_exec_id) not in {str(execution_id), str(workflow_run_id)}:
+        raise LabError(
+            "evidence_mismatch",
+            f"Evidence execution_id '{report_exec_id}' does not match '{execution_id}'.",
+        )
+    actual_rev = report.get("actual_source_revision") or report.get("source_revision")
+    if source_revision and actual_rev and actual_rev.lower() != source_revision.lower():
+        raise LabError(
+            "revision_mismatch",
+            f"Evidence revision '{actual_rev}' does not match expected '{source_revision}'.",
+        )
+
     host_diag = {}
     if "host_diagnostics.json" in files:
         host_diag = json.loads(Path(files["host_diagnostics.json"]["path"]).read_text(encoding="utf-8"))
@@ -280,38 +303,53 @@ def manifest_from_decoded_files(
     mapped_status = "succeeded" if raw_status == "passed" else raw_status
 
     launch_out = report.get("launch") or ""
-    fg_activity = None
-    for line in launch_out.splitlines():
-        if line.startswith("Activity:"):
-            fg_activity = line.split(":", 1)[1].strip()
-            break
+    fg_activity = report.get("foreground_activity")
+    if not fg_activity:
+        for line in launch_out.splitlines():
+            if line.startswith("Activity:"):
+                fg_activity = line.split(":", 1)[1].strip()
+                break
 
     events = []
     for idx, ev in enumerate(report.get("events") or [], start=1):
         events.append({
-            "timestamp": utc_now_iso(),
-            "stage": "ui_assertion",
+            "timestamp": ev.get("timestamp") or utc_now_iso(),
+            "stage": ev.get("stage") or "ui_assertion",
             "status": "passed" if ev.get("passed") else "failed",
-            "message": f"{idx}: {ev.get('assertion')}",
+            "message": f"{idx}: {ev.get('assertion') or ev.get('message')}",
         })
+
+    apk_info = report.get("apk") or {
+        "sha256": report.get("apk_sha256"),
+        "size_bytes": report.get("apk_size_bytes"),
+        "package": report.get("apk_package"),
+        "launch_activity": fg_activity,
+    }
+    build_info = report.get("build") or {"status": "not_run", "variant": None, "module": None, "log_ref": None}
+    if "build.txt" in files and not build_info.get("log_ref"):
+        build_info = {**build_info, "log_ref": files["build.txt"]["path"]}
+
+    teardown = report.get("teardown") or {"attempted": True, "succeeded": True, "errors": []}
 
     return build_evidence_manifest(
         execution_id=execution_id,
         project_id=project_id,
-        source_revision=report.get("source_revision") or source_revision,
+        source_revision=actual_rev or source_revision,
         backend_id=backend_id,
         workflow_run_id=workflow_run_id,
         status=mapped_status,
+        build=build_info,
         install={
             "status": "succeeded" if "Success" in (report.get("install") or "") else "not_run",
             "exit_code": 0 if "Success" in (report.get("install") or "") else None,
             "output": report.get("install"),
         },
+        apk=apk_info,
         device={
             "serial": dev.get("serial"),
             "api": dev.get("api"),
-            "abi": "x86_64" if sys_img and "x86_64" in sys_img else None,
-            "profile": "default",
+            "abi": dev.get("abi") or ("x86_64" if sys_img and "x86_64" in sys_img else None),
+            "profile": dev.get("profile") or "default",
         },
         toolchain={"emulator_version": emu_version, "sdk_version": str(dev.get("api")) if dev.get("api") else None},
         events=events,
@@ -321,17 +359,17 @@ def manifest_from_decoded_files(
         logs={
             "emulator": files["emulator.txt"]["path"] if "emulator.txt" in files else None,
             "logcat": files["logcat.txt"]["path"] if "logcat.txt" in files else None,
-            "build": None,
+            "build": files["build.txt"]["path"] if "build.txt" in files else None,
             "workflow": None,
         },
         exit_statuses={
             "workflow": workflow_exit,
             "proof_runner": 0 if mapped_status == "succeeded" else 1,
             "emulator": (report.get("emulator_process") or {}).get("exit_code"),
-            "cleanup": 0,
+            "cleanup": 0 if teardown.get("succeeded") else 1,
         },
         duration_seconds=report.get("duration_seconds"),
-        cleanup={"attempted": True, "succeeded": True, "errors": []},
+        cleanup=teardown,
         limitations=report.get("limitations") or None,
         transport=decoded.get("transport") or "bounded_log",
     )

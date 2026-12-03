@@ -1,15 +1,17 @@
-"""Representative native Android Gradle discovery, build planning, and APK discovery."""
+"""Native Android Gradle discovery, wrapper validation, build planning, and APK discovery."""
 from pathlib import Path
 import re
-import subprocess
+import time
+import zipfile
 
 from .android import inspect_apk
 from .errors import LabError
 from .native import inspect_native
+from .proc import run_bounded_command
 
 _MAX_BUILD_LOG_BYTES = 1024 * 1024
-_BLOCK_DECL = re.compile(r"^\s*([A-Za-z_]\w*)\s*\{", re.M)
 _DIST_URL_RE = re.compile(r"^\s*distributionUrl\s*=\s*(.+)$", re.M)
+_DIST_SHA_RE = re.compile(r"^\s*distributionSha256Sum\s*=\s*([0-9a-fA-F]{64})\s*$", re.M)
 
 
 def _extract_named_blocks(script_text: str, section_name: str) -> list[str]:
@@ -39,23 +41,61 @@ def _extract_named_blocks(script_text: str, section_name: str) -> list[str]:
     return names
 
 
+def validate_gradle_wrapper(root: Path) -> dict:
+    """Validate that gradlew, gradle-wrapper.jar, and gradle-wrapper.properties are genuine and complete."""
+    gradlew = root / "gradlew"
+    wrapper_jar = root / "gradle" / "wrapper" / "gradle-wrapper.jar"
+    wrapper_props = root / "gradle" / "wrapper" / "gradle-wrapper.properties"
+
+    for path in (gradlew, wrapper_jar, wrapper_props):
+        if path.is_symlink():
+            raise LabError("unsafe_source", f"Symlinked Gradle wrapper file not allowed: {path.name}")
+
+    if not gradlew.is_file():
+        raise LabError("missing_wrapper", "Gradle project requires a gradlew wrapper script.")
+    if not (gradlew.stat().st_mode & 0o111):
+        raise LabError("invalid_wrapper", "gradlew must have executable permissions.")
+    script_text = gradlew.read_text(encoding="utf-8", errors="replace")
+    if "GradleWrapperMain" not in script_text or "gradle-wrapper.jar" not in script_text:
+        raise LabError("invalid_wrapper", "gradlew appears to be a placeholder or incomplete wrapper script.")
+
+    if not wrapper_jar.is_file() or wrapper_jar.stat().st_size == 0:
+        raise LabError("invalid_wrapper", "Missing or empty gradle/wrapper/gradle-wrapper.jar.")
+    try:
+        with zipfile.ZipFile(wrapper_jar, "r") as zf:
+            if "org/gradle/wrapper/GradleWrapperMain.class" not in zf.namelist():
+                raise LabError("invalid_wrapper", "gradle-wrapper.jar lacks GradleWrapperMain.")
+    except zipfile.BadZipFile as exc:
+        raise LabError("invalid_wrapper", "gradle/wrapper/gradle-wrapper.jar is not a valid JAR archive.") from exc
+
+    if not wrapper_props.is_file():
+        raise LabError("invalid_wrapper", "Missing gradle/wrapper/gradle-wrapper.properties.")
+    props_text = wrapper_props.read_text(encoding="utf-8", errors="replace")
+    url_match = _DIST_URL_RE.search(props_text)
+    if not url_match or not url_match.group(1).strip():
+        raise LabError("invalid_wrapper", "gradle-wrapper.properties lacks a valid distributionUrl.")
+    distribution_url = url_match.group(1).strip().replace("\\:", ":")
+    sha_match = _DIST_SHA_RE.search(props_text)
+
+    return {
+        "valid": True,
+        "distribution_url": distribution_url,
+        "distribution_sha256": sha_match.group(1).lower() if sha_match else None,
+    }
+
+
 def discover_gradle_project(source_dir: Path) -> dict:
     """Statically inspect a Gradle Android project without executing Gradle build logic."""
     root = source_dir.resolve()
     if not root.is_dir():
         raise LabError("missing_source", f"Gradle project directory missing: {root}")
     native_meta = inspect_native(root)
-    gradlew = root / "gradlew"
-    wrapper_props = root / "gradle" / "wrapper" / "gradle-wrapper.properties"
-    if wrapper_props.is_symlink() or gradlew.is_symlink():
-        raise LabError("unsafe_source", "Symlinked Gradle wrapper files are not permitted.")
-
-    distribution_url = None
-    if wrapper_props.is_file():
-        text = wrapper_props.read_text(encoding="utf-8", errors="replace")
-        m = _DIST_URL_RE.search(text)
-        if m:
-            distribution_url = m.group(1).strip().replace("\\:", ":")
+    wrapper_info = None
+    wrapper_error = None
+    try:
+        wrapper_info = validate_gradle_wrapper(root)
+    except LabError as exc:
+        wrapper_error = exc.message
 
     modules_info: list[dict] = []
     for mod in native_meta["modules"]:
@@ -67,8 +107,7 @@ def discover_gradle_project(source_dir: Path) -> dict:
         flavors: list[str] = []
         if script_path.is_file() and not script_path.is_symlink():
             script_text = script_path.read_text(encoding="utf-8", errors="replace")
-            found_types = _extract_named_blocks(script_text, "buildTypes")
-            for bt in found_types:
+            for bt in _extract_named_blocks(script_text, "buildTypes"):
                 if bt not in build_types:
                     build_types.append(bt)
             flavors = _extract_named_blocks(script_text, "productFlavors")
@@ -91,20 +130,20 @@ def discover_gradle_project(source_dir: Path) -> dict:
     return {
         "schema_version": 1,
         "root": str(root),
-        "has_gradlew": gradlew.is_file(),
-        "gradlew_executable": gradlew.is_file() and bool(gradlew.stat().st_mode & 0o111),
-        "wrapper_properties": wrapper_props.is_file(),
-        "distribution_url": distribution_url,
+        "wrapper_valid": wrapper_info is not None,
+        "wrapper_error": wrapper_error,
+        "distribution_url": wrapper_info["distribution_url"] if wrapper_info else None,
+        "distribution_sha256": wrapper_info["distribution_sha256"] if wrapper_info else None,
         "jdk_major": 17,
         "modules": modules_info,
     }
 
 
 def build_gradle_plan(source_dir: Path, module: str | None = None, variant: str = "debug") -> dict:
-    """Resolve module, variant, Gradle assemble task, and SDK/JDK requirements statically."""
-    info = discover_gradle_project(source_dir)
-    if not info["has_gradlew"]:
-        raise LabError("missing_wrapper", "Gradle project requires a gradlew wrapper script.")
+    """Resolve module, variant, Gradle assemble task, and wrapper integrity statically."""
+    root = source_dir.resolve()
+    validate_gradle_wrapper(root)
+    info = discover_gradle_project(root)
     modules = info["modules"]
     if not modules:
         raise LabError("invalid_project", "No Android application module detected.")
@@ -113,6 +152,11 @@ def build_gradle_plan(source_dir: Path, module: str | None = None, variant: str 
         selected = next((m for m in modules if m["module"] == module), None)
         if not selected:
             raise LabError("unknown_module", f"Module '{module}' not found in project.")
+    elif len(modules) > 1:
+        raise LabError(
+            "ambiguous_module",
+            f"Multiple Android application modules found ({[m['module'] for m in modules]}); specify --module explicitly.",
+        )
     else:
         selected = modules[0]
 
@@ -140,8 +184,13 @@ def build_gradle_plan(source_dir: Path, module: str | None = None, variant: str 
     }
 
 
-def discover_built_apks(source_dir: Path, module_rel_dir: str = ".", variant: str = "debug") -> list[dict]:
-    """Locate built APK outputs under build/outputs/apk/<variant> and extract metadata + SHA-256."""
+def discover_built_apks(
+    source_dir: Path,
+    module_rel_dir: str = ".",
+    variant: str = "debug",
+    min_mtime_ns: int | None = None,
+) -> list[dict]:
+    """Locate fresh built APK outputs under build/outputs/apk/<variant> with SHA-256."""
     root = source_dir.resolve()
     mod_dir = root if module_rel_dir == "." else (root / module_rel_dir)
     apk_base = mod_dir / "build" / "outputs" / "apk"
@@ -150,8 +199,12 @@ def discover_built_apks(source_dir: Path, module_rel_dir: str = ".", variant: st
     variant_dir = apk_base / variant
     search_root = variant_dir if variant_dir.is_dir() else apk_base
     results: list[dict] = []
+    stale_found = False
     for path in sorted(search_root.rglob("*.apk")):
         if path.is_symlink() or not path.is_file():
+            continue
+        if min_mtime_ns is not None and path.stat().st_mtime_ns < min_mtime_ns:
+            stale_found = True
             continue
         meta = inspect_apk(path)
         results.append({
@@ -164,12 +217,16 @@ def discover_built_apks(source_dir: Path, module_rel_dir: str = ".", variant: st
             "min_sdk": meta["min_sdk"],
             "target_sdk": meta["target_sdk"],
         })
+    if not results and stale_found:
+        raise LabError("stale_build_output", "Only stale pre-existing APKs were found; no fresh APK was produced.")
     return results
 
 
-def _default_gradle_runner(cmd: list[str], cwd: Path, timeout: float = 600.0) -> tuple[int, str]:
-    proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
-    return proc.returncode, ((proc.stdout or "") + (proc.stderr or ""))[:_MAX_BUILD_LOG_BYTES]
+def _default_gradle_runner(cmd: list[str], cwd: Path, timeout: float = 600.0) -> tuple[int, str, bool]:
+    rc, out, err, truncated = run_bounded_command(
+        cmd, cwd=cwd, timeout=timeout, max_bytes=_MAX_BUILD_LOG_BYTES
+    )
+    return rc, (out + err), truncated
 
 
 def run_gradle_build(
@@ -179,12 +236,24 @@ def run_gradle_build(
     cmd_runner=_default_gradle_runner,
     timeout: float = 600.0,
 ) -> dict:
-    """Execute a planned Gradle build and collect bounded build logs and APK metadata."""
+    """Execute a planned Gradle build and collect bounded build logs and fresh APK metadata."""
     plan = build_gradle_plan(source_dir, module=module, variant=variant)
-    rc, log_text = cmd_runner(plan["command"], source_dir.resolve(), timeout=timeout)
+    start_ns = time.time_ns()
+    res = cmd_runner(plan["command"], source_dir.resolve(), timeout=timeout)
+    if len(res) == 3:
+        rc, log_text, truncated = res
+    else:
+        rc, log_text = res
+        truncated = False
     if rc != 0:
-        raise LabError("build_failed", f"Gradle build failed (exit {rc}) for {plan['task']}.")
-    apks = discover_built_apks(source_dir, module_rel_dir=plan["relative_dir"], variant=plan["variant"])
+        tail = "\n".join((log_text or "").splitlines()[-40:])
+        raise LabError("build_failed", f"Gradle build failed (exit {rc}) for {plan['task']}:\n{tail}")
+    apks = discover_built_apks(
+        source_dir,
+        module_rel_dir=plan["relative_dir"],
+        variant=plan["variant"],
+        min_mtime_ns=start_ns,
+    )
     if not apks:
         raise LabError("missing_build_output", f"Gradle build succeeded but produced no APK under {plan['relative_dir']}.")
     return {
@@ -193,5 +262,6 @@ def run_gradle_build(
         "plan": plan,
         "apks": apks,
         "primary_apk": apks[0],
-        "build_log": log_text[:_MAX_BUILD_LOG_BYTES],
+        "build_log": log_text,
+        "build_log_truncated": truncated,
     }

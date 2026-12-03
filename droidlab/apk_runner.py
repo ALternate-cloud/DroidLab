@@ -1,4 +1,5 @@
 """Independent APK validation, ABI/SDK compatibility, transfer policy, and device execution."""
+import json
 from pathlib import Path
 import subprocess
 import zipfile
@@ -20,6 +21,14 @@ _ABI_COMPAT_MAP = {
     "arm64-v8a": {"arm64-v8a", "armeabi-v7a", "armeabi"},
     "armeabi-v7a": {"armeabi-v7a", "armeabi"},
 }
+_PROVENANCE_PATH = Path(__file__).resolve().parents[1] / "fixtures" / "apk" / "PROVENANCE.json"
+
+
+def load_approved_synthetic_apk_provenance() -> dict | None:
+    """Load recorded provenance for the committed synthetic APK fixture, if present."""
+    if not _PROVENANCE_PATH.is_file():
+        return None
+    return json.loads(_PROVENANCE_PATH.read_text(encoding="utf-8"))
 
 
 def inspect_apk_abis(apk_path: Path) -> list[str]:
@@ -85,14 +94,21 @@ def validate_apk_for_execution(
 
 
 def validate_apk_transfer(project_record: dict, backend_id: str) -> dict:
-    """Enforce secure APK transfer rules: never publish private/local APKs to public GitHub logs/repos."""
+    """Allow approved committed synthetic APK fixture; refuse uploading arbitrary/private APKs publicly."""
     source = project_record.get("source") or {}
     kind = source.get("kind")
     if backend_id == "github-actions" and kind == "apk":
+        provenance = load_approved_synthetic_apk_provenance()
+        if provenance and source.get("sha256") == provenance.get("sha256"):
+            return {
+                "allowed": True,
+                "mode": "approved_synthetic_apk_fixture",
+                "project_source": provenance.get("fixture_id", "synthetic-apk"),
+            }
         raise LabError(
             "unsafe_transfer",
             "Refusing to upload local/private APK to a public GitHub repository or public workflow logs. "
-            "No free private binary transfer channel is enabled on github-actions; use a synthetic public fixture or private runner.",
+            "No free private binary transfer channel is enabled on github-actions; only the approved committed synthetic APK fixture is permitted.",
         )
     return {"allowed": True, "mode": "public_source_checkout" if kind == "github" else "local_device"}
 
@@ -124,6 +140,7 @@ def execute_apk_journey(
         adb_device_fn("shell", "uiautomator", "dump", "/sdcard/window.xml")
         return adb_device_fn("exec-out", "cat", "/sdcard/window.xml")
 
+    caught: Exception | None = None
     try:
         install_out = adb_device_fn("install", "-r", str(apk_path)).decode(errors="replace")
         if "Failure" in install_out:
@@ -136,7 +153,7 @@ def execute_apk_journey(
         if not resolved:
             raise LabError("launch_failed", f"Unable to resolve launcher activity for {package}.")
         activity = resolved[-1]
-        launch_out = adb_device_fn("shell", "am", "start", "-W", "-n", activity).decode(errors="replace")
+        adb_device_fn("shell", "am", "start", "-W", "-n", activity)
         pid = adb_device_fn("shell", "pidof", package).decode(errors="replace").strip()
         if not pid:
             raise LabError("launch_failed", f"Process absent after launch for {package}.")
@@ -157,7 +174,7 @@ def execute_apk_journey(
             selector = Selector(**step["selector"])
             node, _ = wait_for_node(hierarchy, selector, timeout_seconds=float(step.get("timeout_seconds", 20.0)))
             if action == "assert":
-                result["assertions"].append({"selector": selector.describe(), "passed": True})
+                result["assertions"].append({"assertion": step.get("label") or selector.describe(), "passed": True})
             elif action == "tap":
                 x, y = node.center()
                 adb_device_fn("shell", "input", "tap", str(x), str(y))
@@ -181,13 +198,11 @@ def execute_apk_journey(
         result["logcat_path"] = str(out_dir / "logcat.txt")
         result["status"] = "succeeded"
     except UISelectorError as exc:
-        caught: Exception = LabError("ui_assertion_failed", str(exc))
+        caught = LabError("ui_assertion_failed", str(exc))
     except (subprocess.SubprocessError, OSError, ValueError) as exc:
         caught = LabError("execution_failed", str(exc))
     except LabError as exc:
         caught = exc
-    else:
-        caught = None
     finally:
         cleanup_errors: list[str] = []
         result["cleanup"]["attempted"] = True

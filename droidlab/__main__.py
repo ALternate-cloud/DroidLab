@@ -33,6 +33,20 @@ def _resolve_repo_and_revision(project: dict, args) -> tuple[str | None, str | N
     return args.repository, args.revision
 
 
+def _infer_project_source(project: dict, explicit_source: str | None) -> str | None:
+    if explicit_source:
+        return explicit_source
+    source = project.get("source") or {}
+    loc = str(source.get("location") or "")
+    if "gradle-hello" in loc:
+        return "gradle-hello"
+    if "journey" in loc:
+        return "journey-fixture"
+    if source.get("kind") == "directory" and loc and (Path(loc) / "gradlew").is_file():
+        return "gradle-hello"
+    return None
+
+
 def _submit_operation(con, args, operation: str) -> dict:
     project = get_project(con, args.project_id)
     if args.dry_run and args.authorize:
@@ -46,7 +60,8 @@ def _submit_operation(con, args, operation: str) -> dict:
         "timeout_ms": args.timeout_ms,
         "dry_run": bool(args.dry_run),
         "authorized": bool(args.authorize),
-        "workflow": args.workflow,
+        "workflow": args.workflow or "droidlab-execute.yml",
+        "evidence_transport": args.evidence_transport,
     }
 
     if adapter == "apk":
@@ -58,18 +73,26 @@ def _submit_operation(con, args, operation: str) -> dict:
             target_api=args.device_api,
             target_abi=args.device_abi,
         )
-        validate_apk_transfer(project, args.backend)
+        transfer = validate_apk_transfer(project, args.backend)
         request["apk"] = apk_meta
+        request["project_source"] = args.project_source or transfer.get("project_source")
+        repo_url, revision = _resolve_repo_and_revision(project, args)
+        request["repository"] = repo_url
+        request["revision"] = revision
     else:
         repo_url, revision = _resolve_repo_and_revision(project, args)
         request["repository"] = repo_url
         request["revision"] = revision
         variant = args.variant or (project.get("config") or {}).get("variant") or "debug"
         request["variant"] = variant
+        project_source = _infer_project_source(project, args.project_source)
+        if project_source:
+            request["project_source"] = project_source
         if source.get("kind") == "directory" and Path(source["location"]).is_dir():
             src_dir = Path(source["location"])
             if (src_dir / "gradlew").is_file():
                 request["gradle_plan"] = build_gradle_plan(src_dir, module=args.module, variant=variant)
+                request["module"] = request["gradle_plan"]["module"]
             elif operation == "build":
                 raise LabError("missing_wrapper", "Native build requires a gradlew wrapper script.")
         if args.module:
@@ -125,11 +148,13 @@ def run():
         cmd = subs.add_parser(op_name)
         cmd.add_argument("project_id")
         cmd.add_argument("--backend", required=True)
+        cmd.add_argument("--project-source", choices=("gradle-hello", "journey-fixture", "synthetic-apk"))
         cmd.add_argument("--variant")
         cmd.add_argument("--module")
         cmd.add_argument("--workflow")
         cmd.add_argument("--repository")
         cmd.add_argument("--revision")
+        cmd.add_argument("--evidence-transport", choices=("bounded_log", "synthetic_fixture_log"))
         cmd.add_argument("--timeout-ms", type=int, default=MAX_CLOUD_TIMEOUT_MS)
         cmd.add_argument("--dry-run", action="store_true")
         cmd.add_argument("--authorize", action="store_true")
@@ -189,7 +214,7 @@ def run():
         if args.command == "evidence":
             execution = get_execution(con, args.execution_id)
             backend = get_backend(execution["backend_id"])
-            dest = args.out_dir or (args.state / "runs" / execution["execution_id"])
+            dest = args.out_dir or (args.state / "runs" / execution["project_id"] / execution["execution_id"])
             result = backend.evidence(execution, dest_dir=dest)
             return result["manifest"], fmt
         if args.command == "cancel":

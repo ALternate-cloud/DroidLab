@@ -1,5 +1,6 @@
 """Comprehensive local and mocked tests for DroidLab Phase 2B cloud execution core."""
 import base64
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import os
@@ -148,61 +149,75 @@ class Phase2BTests(unittest.TestCase):
             bk_mod.register_backend(GitHubActionsBackend())
 
     def test_mocked_github_workflow_lifecycle_and_evidence(self):
-        report_bytes = json.dumps(
-            {
-                "schema_version": 1,
-                "execution_id": "999001",
-                "project_id": "standalone-journey-fixture",
-                "source_revision": self.rev,
-                "device": {"serial": "emulator-5554", "api": 35},
-                "events": [{"assertion": "DroidLab welcome", "passed": True}],
-                "status": "passed",
-                "install": "Success\n",
-                "launch": "Activity: org.droidlab.journey/.Main\n",
-                "emulator_process": {"exit_code": None},
-                "duration_seconds": 42.5,
-            }
-        ).encode("utf-8")
         before_png = make_fake_png(16, 16)
-        log_payload = (
-            _encode_log_block("report.json", report_bytes)
-            + _encode_log_block("emulator.txt", b"emulator ok\n")
-            + _encode_log_block("logcat.txt", b"logcat ok\n")
-            + _encode_log_block("before.png", before_png)
-        )
-        poll_states = iter(
-            [
-                {"databaseId": 999001, "status": "queued", "conclusion": "", "url": "https://example/999001"},
-                {"databaseId": 999001, "status": "in_progress", "conclusion": "", "url": "https://example/999001"},
-                {"databaseId": 999001, "status": "completed", "conclusion": "success", "url": "https://example/999001"},
-            ]
-        )
+        captured_exec_id = {"id": None}
+        poll_states = iter(["queued", "in_progress", "completed"])
         staging = self.root / "staging"
         staging.mkdir()
         (staging / "tmp.txt").write_text("temp", encoding="utf-8")
 
         def runner(cmd, timeout=30.0):
             if cmd[:3] == ["gh", "auth", "status"]:
-                return 0, "Logged in", ""
+                return 0, "Logged in", "", False
             if cmd[:3] == ["gh", "repo", "view"]:
-                return 0, json.dumps({"nameWithOwner": "ALternate-cloud/DroidLab", "isPrivate": False, "viewerPermission": "ADMIN"}), ""
+                return 0, json.dumps({"nameWithOwner": "ALternate-cloud/DroidLab", "isPrivate": False, "viewerPermission": "ADMIN"}), "", False
             if cmd[:3] == ["gh", "workflow", "list"]:
-                return 0, json.dumps([{"name": "Android execution proof", "path": ".github/workflows/android-proof.yml", "state": "active"}]), ""
+                return 0, json.dumps([{"name": "DroidLab execution backend", "path": ".github/workflows/droidlab-execute.yml", "state": "active"}]), "", False
             if cmd[:3] == ["gh", "workflow", "run"]:
-                return 0, "", ""
+                for idx, arg in enumerate(cmd):
+                    if arg == "-f" and cmd[idx + 1].startswith("execution_id="):
+                        captured_exec_id["id"] = cmd[idx + 1].split("=", 1)[1]
+                return 0, "", "", False
             if cmd[:3] == ["gh", "run", "list"]:
-                return 0, json.dumps([{"databaseId": 999001, "headSha": self.rev, "status": "queued", "conclusion": "", "url": "https://example/999001"}]), ""
+                eid = captured_exec_id["id"]
+                return 0, json.dumps([
+                    {"databaseId": 999000, "displayTitle": "DroidLab unrelated", "headSha": self.rev, "status": "completed", "conclusion": "success", "url": "https://example/999000"},
+                    {"databaseId": 999001, "displayTitle": f"DroidLab {eid} · run · journey-fixture", "headSha": self.rev, "status": "queued", "conclusion": "", "url": "https://example/999001"},
+                ]), "", False
             if cmd[:3] == ["gh", "run", "view"] and "--log" in cmd:
-                return 0, log_payload, ""
+                report_bytes = json.dumps(
+                    {
+                        "schema_version": 1,
+                        "execution_id": captured_exec_id["id"],
+                        "project_id": "journey-fixture",
+                        "actual_source_revision": self.rev,
+                        "source_revision": self.rev,
+                        "device": {"serial": "emulator-5554", "api": 35},
+                        "events": [{"assertion": "DroidLab welcome", "passed": True}],
+                        "status": "passed",
+                        "install": "Success\n",
+                        "launch": "Activity: org.droidlab.journey/.Main\n",
+                        "emulator_process": {"exit_code": None},
+                        "duration_seconds": 42.5,
+                    }
+                ).encode("utf-8")
+                log_payload = (
+                    _encode_log_block("report.json", report_bytes)
+                    + _encode_log_block("emulator.txt", b"emulator ok\n")
+                    + _encode_log_block("logcat.txt", b"logcat ok\n")
+                    + _encode_log_block("before.png", before_png)
+                )
+                return 0, log_payload, "", False
             if cmd[:3] == ["gh", "run", "view"]:
-                return 0, json.dumps(next(poll_states)), ""
-            return 1, "", "unexpected command"
+                st = next(poll_states)
+                eid = captured_exec_id["id"]
+                return 0, json.dumps({
+                    "databaseId": 999001,
+                    "displayTitle": f"DroidLab {eid} · run · journey-fixture",
+                    "status": st,
+                    "conclusion": "success" if st == "completed" else "",
+                    "url": "https://example/999001",
+                    "headSha": self.rev,
+                }), "", False
+            return 1, "", "unexpected command", False
 
-        backend = GitHubActionsBackend(cmd_runner=runner, which_fn=lambda _n: "/usr/bin/gh")
+        backend = GitHubActionsBackend(cmd_runner=runner, which_fn=lambda _n: "/usr/bin/gh", sleep_fn=lambda _s: None)
         req = {
             "project_id": "standalone-journey-fixture",
             "backend_id": "github-actions",
             "operation": "run",
+            "project_source": "journey-fixture",
+            "evidence_transport": "synthetic_fixture_log",
             "repository": self.repo_url,
             "revision": self.rev,
             "device": {"api": 35, "abi": "x86_64", "profile": "default"},
@@ -235,7 +250,7 @@ class Phase2BTests(unittest.TestCase):
             which_fn=lambda _n: "/usr/bin/gh",
         )
         with self.assertRaises(LabError) as auth_exc:
-            auth_backend.verify_repository_and_workflow("ALternate-cloud/DroidLab", "android-proof.yml")
+            auth_backend.verify_repository_and_workflow("ALternate-cloud/DroidLab", "droidlab-execute.yml")
         self.assertEqual(auth_exc.exception.code, "auth_failed")
         self.assertNotIn("ghp_abc1234567890", str(auth_exc.exception))
 
@@ -245,7 +260,7 @@ class Phase2BTests(unittest.TestCase):
             which_fn=lambda _n: "/usr/bin/gh",
         )
         with self.assertRaises(LabError) as net_exc:
-            net_backend.verify_repository_and_workflow("ALternate-cloud/DroidLab", "android-proof.yml")
+            net_backend.verify_repository_and_workflow("ALternate-cloud/DroidLab", "droidlab-execute.yml")
         self.assertEqual(net_exc.exception.code, "network_error")
 
         # Permission restriction (READ only)
@@ -254,16 +269,16 @@ class Phase2BTests(unittest.TestCase):
             which_fn=lambda _n: "/usr/bin/gh",
         )
         with self.assertRaises(LabError) as perm_exc:
-            perm_backend.verify_repository_and_workflow("o/r", "android-proof.yml")
+            perm_backend.verify_repository_and_workflow("o/r", "droidlab-execute.yml")
         self.assertEqual(perm_exc.exception.code, "permission_denied")
 
-        # Timeout triggers cancellation
+        # Wall-clock timeout triggers cancellation across separate invocations
         cancelled_calls = []
-        clock = {"t": 100.0}
+        base_dt = datetime(2026, 12, 3, 12, 0, 0, tzinfo=timezone.utc)
 
         def timeout_runner(cmd, timeout=30.0):
             if cmd[:3] == ["gh", "run", "view"]:
-                return 0, json.dumps({"databaseId": 55, "status": "in_progress", "conclusion": ""}), ""
+                return 0, json.dumps({"databaseId": 55, "displayTitle": "DroidLab e1 · run", "status": "in_progress", "conclusion": ""}), ""
             if cmd[:3] == ["gh", "run", "cancel"]:
                 cancelled_calls.append(cmd)
                 return 0, "", ""
@@ -272,16 +287,15 @@ class Phase2BTests(unittest.TestCase):
         t_backend = GitHubActionsBackend(
             cmd_runner=timeout_runner,
             which_fn=lambda _n: "/usr/bin/gh",
-            monotonic_fn=lambda: clock["t"],
+            now_fn=lambda: base_dt + timedelta(seconds=10),
         )
         rec = {
             "execution_id": "e1",
             "workflow_run_id": "55",
             "repo_slug": "ALternate-cloud/DroidLab",
-            "submitted_monotonic": 100.0,
+            "created_at": base_dt.isoformat().replace("+00:00", "Z"),
             "timeout_ms": 5000,
         }
-        clock["t"] = 110.0  # 10s > 5s timeout
         timed_out = t_backend.status(rec)
         self.assertEqual(timed_out["status"], "timed_out")
         self.assertEqual(len(cancelled_calls), 1)
@@ -289,8 +303,7 @@ class Phase2BTests(unittest.TestCase):
     def test_gradle_discovery_and_build_output_discovery(self):
         fixture = ROOT / "fixtures" / "native" / "gradle-hello"
         info = discover_gradle_project(fixture)
-        self.assertTrue(info["has_gradlew"])
-        self.assertTrue(info["gradlew_executable"])
+        self.assertTrue(info["wrapper_valid"])
         self.assertEqual(info["modules"][0]["module"], ":app")
         self.assertEqual(info["modules"][0]["package"], "org.droidlab.gradlehello")
         self.assertIn("debug", info["modules"][0]["variants"])
@@ -301,14 +314,15 @@ class Phase2BTests(unittest.TestCase):
         import shutil
         proj = self.root / "gradle-hello"
         shutil.copytree(fixture, proj)
-        apk_out = proj / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
-        apk_out.parent.mkdir(parents=True)
-        self._build_real_apk(apk_out)
 
-        build_res = run_gradle_build(
-            proj,
-            cmd_runner=lambda cmd, cwd, timeout=600.0: (0, f"BUILD SUCCESSFUL: {cmd}"),
-        )
+        def build_and_emit_apk(cmd, cwd, timeout=600.0):
+            apk_out = proj / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
+            apk_out.parent.mkdir(parents=True)
+            self._build_real_apk(apk_out)
+            return 0, f"BUILD SUCCESSFUL: {cmd}", False
+
+        build_res = run_gradle_build(proj, cmd_runner=build_and_emit_apk)
+        apk_out = proj / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
         self.assertEqual(build_res["status"], "succeeded")
         self.assertEqual(build_res["primary_apk"]["package"], "org.droidlab.fixture")
         self.assertEqual(build_res["primary_apk"]["sha256"], hashlib.sha256(apk_out.read_bytes()).hexdigest())

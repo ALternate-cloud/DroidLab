@@ -1,0 +1,103 @@
+name: DroidLab execution backend
+run-name: "DroidLab ${{ inputs.execution_id }} · ${{ inputs.operation }} · ${{ inputs.project_source }}"
+on:
+  workflow_dispatch:
+    inputs:
+      execution_id:
+        description: Unique DroidLab execution correlation ID
+        required: true
+        type: string
+      operation:
+        description: Execution operation
+        required: true
+        type: choice
+        options:
+          - build
+          - run
+      project_source:
+        description: Approved public fixture source
+        required: true
+        type: choice
+        options:
+          - gradle-hello
+          - journey-fixture
+          - synthetic-apk
+      expected_source_revision:
+        description: Expected 40-character source commit SHA
+        required: true
+        type: string
+      gradle_module:
+        description: Gradle application module
+        required: false
+        default: ":app"
+        type: string
+      build_variant:
+        description: Gradle build variant
+        required: false
+        default: "debug"
+        type: choice
+        options:
+          - debug
+          - release
+      device_profile:
+        description: Emulator device profile
+        required: false
+        default: "default"
+        type: choice
+        options:
+          - default
+      device_api:
+        description: Android API level
+        required: false
+        type: choice
+        options:
+          - "35"
+      device_abi:
+        description: Android ABI
+        required: false
+        type: choice
+        options:
+          - x86_64
+      timeout_seconds:
+        description: Bounded emulator boot timeout in seconds
+        required: false
+        default: "600"
+        type: string
+      evidence_transport:
+        description: Evidence log transport policy
+        required: false
+        default: "synthetic_fixture_log"
+        type: choice
+        options:
+          - bounded_log
+          - synthetic_fixture_log
+permissions:
+  contents: read
+jobs:
+  execute:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.expected_source_revision }}
+          persist-credentials: false
+      - name: Select installed JDK 17
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+      - name: Run DroidLab cloud execution entrypoint
+        env:
+          DROIDLAB_EXECUTION_ID: ${{ inputs.execution_id }}
+          DROIDLAB_OPERATION: ${{ inputs.operation }}
+          DROIDLAB_PROJECT_SOURCE: ${{ inputs.project_source }}
+          DROIDLAB_EXPECTED_SOURCE_REVISION: ${{ inputs.expected_source_revision }}
+          DROIDLAB_GRADLE_MODULE: ${{ inputs.gradle_module }}
+          DROIDLAB_BUILD_VARIANT: ${{ inputs.build_variant }}
+          DROIDLAB_DEVICE_PROFILE: ${{ inputs.device_profile }}
+          DROIDLAB_DEVICE_API: ${{ inputs.device_api }}
+          DROIDLAB_DEVICE_ABI: ${{ inputs.device_abi }}
+          DROIDLAB_TIMEOUT_SECONDS: ${{ inputs.timeout_seconds }}
+          DROIDLAB_EVIDENCE_TRANSPORT: ${{ inputs.evidence_transport }}
+          DROIDLAB_WORKFLOW_REVISION: ${{ github.sha }}
+        run: python3 tools/cloud_execute.py

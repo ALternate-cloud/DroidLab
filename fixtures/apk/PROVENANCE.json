@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "fixture_id": "synthetic-apk",
+  "apk_path": "fixtures/apk/synthetic-hello.apk",
+  "sha256": "fa3901ec56d64544b85790afab8413a847bf0351338242951ffc0c4507146074",
+  "size_bytes": 8611,
+  "package": "org.droidlab.syntheticapk",
+  "launch_activity": "org.droidlab.syntheticapk.MainActivity",
+  "min_sdk": 23,
+  "target_sdk": 35,
+  "expected_text": "Synthetic APK ready",
+  "source_files": [
+    "fixtures/apk/AndroidManifest.xml",
+    "fixtures/apk/src/org/droidlab/syntheticapk/MainActivity.java"
+  ],
+  "build_toolchain": {
+    "jdk": "Temurin 17.0.20.1",
+    "build_tools": "35.0.0",
+    "platform": "android-35",
+    "signing": "ephemeral synthetic test key (not stored in repo)"
+  }
+}

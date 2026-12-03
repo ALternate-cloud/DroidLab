@@ -56,8 +56,17 @@ def get_backend(backend_id: str) -> ExecutionBackend:
     return backend
 
 
+def _require_strict_bool(request: dict, key: str, default: bool = False) -> bool:
+    if key not in request:
+        return default
+    val = request[key]
+    if type(val) is not bool:
+        raise LabError("invalid_request", f"Field '{key}' must be a strict boolean (true or false).")
+    return val
+
+
 def validate_execution_request(request: dict) -> dict:
-    """Validate explicit project, backend, device target, budget, and authorization fields."""
+    """Validate explicit project, backend, device target, budget, and strict boolean authorization."""
     if not isinstance(request, dict):
         raise LabError("invalid_request", "Execution request must be an object.")
     for field in ("project_id", "backend_id", "operation"):
@@ -75,8 +84,10 @@ def validate_execution_request(request: dict) -> dict:
             f"timeout_ms must be an integer between 1 and {MAX_CLOUD_TIMEOUT_MS}.",
         )
 
-    dry_run = bool(request.get("dry_run", False))
-    authorized = bool(request.get("authorized", False))
+    dry_run = _require_strict_bool(request, "dry_run", default=False)
+    authorized = _require_strict_bool(request, "authorized", default=False)
+    if dry_run and authorized:
+        raise LabError("invalid_request", "Cannot specify both dry_run=true and authorized=true.")
     if not dry_run and not authorized:
         raise LabError(
             "authorization_required",
@@ -84,15 +95,18 @@ def validate_execution_request(request: dict) -> dict:
         )
 
     if operation == "run":
-        device = request.get("device") or {}
+        device = request.get("device")
         if not isinstance(device, dict):
-            raise LabError("invalid_request", "device target must be an object.")
+            raise LabError("invalid_request", "Run request requires a device object.")
         api = device.get("api")
         abi = device.get("abi")
+        profile = device.get("profile", "default")
         if type(api) is not int or api < 21 or api > 36:
             raise LabError("invalid_request", "Run request requires integer device.api between 21 and 36.")
         if not isinstance(abi, str) or not abi.strip():
             raise LabError("invalid_request", "Run request requires nonempty device.abi.")
+        if not isinstance(profile, str) or not profile.strip():
+            raise LabError("invalid_request", "Run request requires nonempty device.profile.")
 
     return {**request, "timeout_ms": timeout_ms, "dry_run": dry_run, "authorized": authorized}
 
