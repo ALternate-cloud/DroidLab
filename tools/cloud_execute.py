@@ -18,6 +18,7 @@ from droidlab.apk_runner import (  # noqa: E402
     execute_apk_journey,
     load_approved_synthetic_apk_provenance,
     validate_apk_for_execution,
+    verify_apk_signature,
 )
 from droidlab.errors import LabError  # noqa: E402
 from droidlab.evidence import utc_now_iso  # noqa: E402
@@ -264,7 +265,12 @@ def execute_request(
         "device": {"serial": "emulator-5554", "api": req.device_api, "abi": req.device_abi, "profile": req.device_profile},
         "events": events,
         "status": "running",
-        "build": {"status": "not_run", "variant": req.build_variant, "module": req.gradle_module, "log_ref": None},
+        "build": {
+            "status": "not_run",
+            "variant": None if req.project_source == "synthetic-apk" else req.build_variant,
+            "module": None if req.project_source == "synthetic-apk" else req.gradle_module,
+            "log_ref": None,
+        },
         "teardown": {"attempted": False, "succeeded": False, "errors": []},
         "limitations": [
             "Automated CI only",
@@ -328,8 +334,22 @@ def execute_request(
                 target_api=req.device_api,
                 target_abi=req.device_abi,
             )
+            if apk_meta["size_bytes"] != prov.get("size_bytes"):
+                raise LabError(
+                    "checksum_mismatch",
+                    f"APK size mismatch: expected {prov.get('size_bytes')}, got {apk_meta['size_bytes']}.",
+                )
+            if apk_meta["package"] != prov.get("package") or apk_meta["launch_activity"] != prov.get("launch_activity"):
+                raise LabError(
+                    "invalid_apk",
+                    f"APK manifest metadata mismatch against PROVENANCE.json: {apk_meta}",
+                )
+            sig = verify_apk_signature(apk_path, sdk_root=sdk, require=False)
+            report["signature"] = sig
             report["apk"] = {k: v for k, v in apk_meta.items() if k != "apk_path"}
             events.append({"timestamp": utc_now_iso(), "stage": "apk_verify", "passed": True, "assertion": f"verified {apk_meta['sha256']}"})
+            if sig.get("verified"):
+                events.append({"timestamp": utc_now_iso(), "stage": "apk_signature_verify", "passed": True, "assertion": f"verified {sig.get('signer_sha256') or 'apksigner'}"})
 
         if req.operation == "build":
             report["status"] = "passed"
@@ -338,6 +358,10 @@ def execute_request(
         if sdk is None:
             raise LabError("missing_sdk_tool", "ANDROID_HOME is required for Android emulator execution.")
         emu_bin = _prepare_hosted_emulator(work_dir, sdk)
+        if req.project_source == "synthetic-apk" and not (report.get("signature") or {}).get("verified"):
+            sig = verify_apk_signature(Path(apk_meta["apk_path"]), sdk_root=sdk, require=True)
+            report["signature"] = sig
+            events.append({"timestamp": utc_now_iso(), "stage": "apk_signature_verify", "passed": True, "assertion": f"verified {sig.get('signer_sha256') or 'apksigner'}"})
         emu_args = [
             str(emu_bin), "-avd", "proof", "-port", "5554",
             "-no-window", "-no-audio", "-no-boot-anim", "-no-snapshot",
@@ -411,7 +435,15 @@ def execute_request(
                 },
             }]
         elif req.project_source == "synthetic-apk":
-            steps = [{"action": "assert", "label": "Synthetic APK ready", "selector": {"text": "Synthetic APK ready"}}]
+            steps = [{
+                "action": "assert",
+                "label": "Synthetic APK ready",
+                "selector": {
+                    "text": "Synthetic APK ready",
+                    "class_name": "android.widget.TextView",
+                    "enabled": True,
+                },
+            }]
         else:
             steps = [
                 {"action": "assert", "label": "DroidLab welcome", "selector": {"text": "DroidLab welcome"}},

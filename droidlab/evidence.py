@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import shutil
 from typing import Protocol
+import zipfile
 
 from .errors import LabError
 from .ui import decode_and_validate_png
@@ -373,3 +374,70 @@ def manifest_from_decoded_files(
         limitations=report.get("limitations") or None,
         transport=decoded.get("transport") or "bounded_log",
     )
+
+
+_BUNDLE_CANDIDATES = (
+    "report.json",
+    "host_diagnostics.json",
+    "preflight.json",
+    "emulator.txt",
+    "logcat.txt",
+    "before.xml",
+    "after.xml",
+    "failure.xml",
+    "build.txt",
+    *SCREENSHOT_ALLOWLIST,
+)
+
+
+def export_evidence_zip(evidence_dir: Path, manifest: dict, zip_path: Path) -> dict:
+    """Package retrieved evidence, manifest, and verified SHA-256 checksums into a local ZIP bundle."""
+    if zip_path.is_symlink():
+        raise LabError("unsafe_state", f"Refusing symlink bundle destination: {zip_path}")
+    if not evidence_dir.is_dir():
+        raise LabError("missing_evidence", f"Evidence directory missing: {evidence_dir}")
+
+    payloads: dict[str, bytes] = {
+        "manifest.json": (json.dumps(manifest, indent=2) + "\n").encode("utf-8"),
+    }
+    for fname in _BUNDLE_CANDIDATES:
+        src = evidence_dir / fname
+        if src.is_symlink():
+            raise LabError("unsafe_state", f"Refusing symlink evidence file: {src.name}")
+        if src.is_file():
+            payloads[fname] = src.read_bytes()
+
+    checksums = {
+        name: {"size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+        for name, raw in sorted(payloads.items())
+    }
+    payloads["checksums.json"] = (json.dumps({"schema_version": 1, "files": checksums}, indent=2) + "\n").encode("utf-8")
+    payloads["SHA256SUMS.txt"] = "".join(f"{checksums[n]['sha256']}  {n}\n" for n in sorted(checksums)).encode("utf-8")
+
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for name in sorted(payloads):
+            zf.writestr(name, payloads[name])
+
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        bad_member = zf.testzip()
+        if bad_member is not None:
+            raise LabError("corrupted_bundle", f"ZIP integrity check failed on {bad_member}")
+        recorded = json.loads(zf.read("checksums.json").decode("utf-8"))["files"]
+        for name, meta in recorded.items():
+            raw = zf.read(name)
+            actual = hashlib.sha256(raw).hexdigest()
+            if actual != meta["sha256"] or len(raw) != meta["size_bytes"]:
+                raise LabError("corrupted_bundle", f"Checksum mismatch inside bundle for {name}")
+        zip_names = sorted(zf.namelist())
+
+    return {
+        "zip_path": str(zip_path),
+        "zip_sha256": hashlib.sha256(zip_path.read_bytes()).hexdigest(),
+        "zip_size_bytes": zip_path.stat().st_size,
+        "file_count": len(zip_names),
+        "files": zip_names,
+        "checksums": checksums,
+        "valid_zip": True,
+        "alternative_to": "GitHub Actions downloadable artifacts (disabled pending account storage allowance)",
+    }

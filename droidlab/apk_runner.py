@@ -1,6 +1,9 @@
 """Independent APK validation, ABI/SDK compatibility, transfer policy, and device execution."""
+import hashlib
 import json
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import time
 import zipfile
@@ -95,6 +98,61 @@ def validate_apk_for_execution(
     }
 
 
+def _find_apksigner(sdk_root: Path | None) -> str | None:
+    if sdk_root is not None and (sdk_root / "build-tools").is_dir():
+        versions: list[tuple[tuple[int, ...], Path]] = []
+        for path in (sdk_root / "build-tools").iterdir():
+            if path.is_dir() and re.fullmatch(r"\d+(?:\.\d+)*", path.name):
+                versions.append((tuple(map(int, path.name.split("."))), path))
+        for _, vdir in sorted(versions, reverse=True):
+            candidate = vdir / "apksigner"
+            if candidate.is_file():
+                return str(candidate)
+    return shutil.which("apksigner")
+
+
+def verify_apk_signature(
+    apk_path: Path,
+    *,
+    sdk_root: Path | None = None,
+    require: bool = False,
+    run_cmd=None,
+) -> dict:
+    """Verify APK cryptographic signatures using apksigner without altering the APK."""
+    if not apk_path.is_file():
+        raise LabError("missing_source", f"APK file missing: {apk_path}")
+
+    tool = _find_apksigner(sdk_root) if run_cmd is None else "apksigner"
+    if not tool:
+        if require:
+            raise LabError("missing_sdk_tool", "apksigner is required to verify the APK signature.")
+        return {"verified": None, "status": "unavailable", "detail": "apksigner not found"}
+
+    cmd = [tool, "verify", "--verbose", "--print-certs", str(apk_path)]
+    if run_cmd is not None:
+        rc, out = run_cmd(cmd)
+    else:
+        proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+        rc, out = proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+
+    if rc != 0:
+        raise LabError("invalid_apk_signature", f"APK signature verification failed: {out.strip()}")
+
+    schemes = {
+        "v1": "Verified using v1 scheme (JAR signing): true" in out,
+        "v2": "Verified using v2 scheme (APK Signature Scheme v2): true" in out,
+        "v3": "Verified using v3 scheme (APK Signature Scheme v3): true" in out,
+    }
+    dn_match = re.search(r"Signer #1 certificate DN:\s*(.+)", out)
+    sha_match = re.search(r"Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F]{64})", out)
+    return {
+        "verified": True,
+        "schemes": schemes,
+        "signer_dn": dn_match.group(1).strip() if dn_match else None,
+        "signer_sha256": sha_match.group(1).lower() if sha_match else None,
+    }
+
+
 def validate_apk_transfer(project_record: dict, backend_id: str) -> dict:
     """Allow approved committed synthetic APK fixture; refuse uploading arbitrary/private APKs publicly."""
     source = project_record.get("source") or {}
@@ -167,6 +225,13 @@ def execute_apk_journey(
 
     caught: Exception | None = None
     try:
+        if Path(apk_path).is_file() and apk_meta.get("sha256"):
+            actual_sha = hashlib.sha256(Path(apk_path).read_bytes()).hexdigest()
+            if actual_sha != apk_meta["sha256"]:
+                raise LabError(
+                    "checksum_mismatch",
+                    f"Pre-install APK SHA-256 mismatch: expected {apk_meta['sha256']}, got {actual_sha}.",
+                )
         install_out = adb_device_fn("install", "-r", str(apk_path)).decode(errors="replace")
         if "Failure" in install_out:
             raise LabError("install_failed", f"ADB install failed: {install_out.strip()}")

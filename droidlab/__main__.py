@@ -10,6 +10,7 @@ import sys
 from .apk_runner import validate_apk_for_execution, validate_apk_transfer
 from .backends import MAX_CLOUD_TIMEOUT_MS, get_backend, list_backends, negotiate_backend
 from .errors import LabError
+from .evidence import export_evidence_zip
 from .gradle import build_gradle_plan
 from .projects import import_project
 from .store import (
@@ -188,6 +189,7 @@ def run():
     ev = subs.add_parser("evidence")
     ev.add_argument("execution_id")
     ev.add_argument("--out-dir", type=Path)
+    ev.add_argument("--bundle-zip", type=Path)
 
     cn = subs.add_parser("cancel")
     cn.add_argument("execution_id")
@@ -230,6 +232,9 @@ def run():
             backend = get_backend(execution["backend_id"])
             dest = args.out_dir or (args.state / "runs" / execution["project_id"] / execution["execution_id"])
             result = backend.evidence(execution, dest_dir=dest)
+            if args.bundle_zip:
+                bundle = export_evidence_zip(dest, result["manifest"], args.bundle_zip)
+                return {"manifest": result["manifest"], "bundle": bundle}, fmt
             return result["manifest"], fmt
         if args.command == "cancel":
             execution = get_execution(con, args.execution_id)

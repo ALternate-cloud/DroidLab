@@ -8,11 +8,19 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
+import zipfile
 
-from droidlab.apk_runner import execute_apk_journey, load_approved_synthetic_apk_provenance, validate_apk_transfer
+from droidlab.apk_runner import (
+    execute_apk_journey,
+    load_approved_synthetic_apk_provenance,
+    validate_apk_for_execution,
+    validate_apk_transfer,
+    verify_apk_signature,
+)
 from droidlab.backends import validate_execution_request
 from droidlab.errors import LabError
-from droidlab.evidence import BoundedLogTransport, manifest_from_decoded_files
+from droidlab.evidence import BoundedLogTransport, export_evidence_zip, manifest_from_decoded_files
 from droidlab.github_backend import GitHubActionsBackend
 from droidlab.gradle import build_gradle_plan, discover_built_apks, run_gradle_build, validate_gradle_wrapper
 from droidlab.proc import run_bounded_command
@@ -744,3 +752,125 @@ class Phase2BIntegrationTests(unittest.TestCase):
             self.root / "fail_ss_blocked",
         )
         self.assertNotIn("failure.png", blocked["files"])
+
+    def test_run8_synthetic_apk_preflight_signature_no_build_and_zip_bundle(self):
+        prov = load_approved_synthetic_apk_provenance()
+        self.assertIsNotNone(prov)
+        apk_path = ROOT / prov["apk_path"]
+        meta = validate_apk_for_execution(
+            apk_path,
+            expected_sha256=prov["sha256"],
+            target_api=35,
+            target_abi="x86_64",
+        )
+        self.assertEqual(meta["size_bytes"], 8611)
+        self.assertEqual(meta["package"], "org.droidlab.syntheticapk")
+        self.assertEqual(meta["launch_activity"], "org.droidlab.syntheticapk.MainActivity")
+        self.assertTrue(meta["abi_compatible"])
+
+        # Signature verification helper parsing and failure rejection
+        sig_ok = verify_apk_signature(
+            apk_path,
+            run_cmd=lambda _c: (
+                0,
+                "Verifies\n"
+                "Verified using v1 scheme (JAR signing): true\n"
+                "Verified using v2 scheme (APK Signature Scheme v2): true\n"
+                "Verified using v3 scheme (APK Signature Scheme v3): true\n"
+                "Signer #1 certificate DN: CN=DroidLabSynthetic\n"
+                f"Signer #1 certificate SHA-256 digest: {'a' * 64}\n",
+            ),
+        )
+        self.assertTrue(sig_ok["verified"])
+        self.assertTrue(sig_ok["schemes"]["v2"])
+        self.assertEqual(sig_ok["signer_dn"], "CN=DroidLabSynthetic")
+
+        with self.assertRaises(LabError) as sig_err:
+            verify_apk_signature(apk_path, run_cmd=lambda _c: (1, "DOES NOT VERIFY"))
+        self.assertEqual(sig_err.exception.code, "invalid_apk_signature")
+
+        with self.assertRaises(LabError) as missing_tool_err:
+            verify_apk_signature(apk_path, sdk_root=self.root / "no_sdk", require=True)
+        self.assertEqual(missing_tool_err.exception.code, "missing_sdk_tool")
+
+        # UI selector uniquely matches "Synthetic APK ready" when ActionBar "DroidLab Synthetic APK" is present
+        syn_xml = (
+            b"<?xml version='1.0' encoding='UTF-8'?>"
+            b"<hierarchy>"
+            b"<node text='DroidLab Synthetic APK' resource-id='' class='android.widget.TextView' enabled='true' bounds='[16,38][200,66]'/>"
+            b"<node text='Synthetic APK ready' resource-id='' class='android.widget.TextView' enabled='true' bounds='[0,0][320,640]'/>"
+            b"</hierarchy>"
+        )
+        matched = select_node(parse_hierarchy(syn_xml), Selector(text="Synthetic APK ready", class_name="android.widget.TextView", enabled=True))
+        self.assertEqual(matched.text, "Synthetic APK ready")
+
+        # Pre-install checksum check rejects modified APK before adb install is ever invoked
+        bad_apk = self.root / "tampered.apk"
+        bad_apk.write_bytes(b"not the original apk")
+        adb_calls: list[tuple[str, ...]] = []
+        with self.assertRaises(LabError) as csum_ctx:
+            execute_apk_journey(
+                {"package": "org.droidlab.syntheticapk", "sha256": prov["sha256"], "apk_path": str(bad_apk)},
+                "emulator-5554",
+                lambda *a: adb_calls.append(a) or b"",
+                out_dir=self.root / "tampered_out",
+            )
+        self.assertEqual(csum_ctx.exception.code, "checksum_mismatch")
+        self.assertFalse(any(c[:1] == ("install",) for c in adb_calls))
+
+        # synthetic-apk cloud_execute path verifies APK + signature and records build.status=not_run without Gradle
+        fake_sdk = self.root / "syn_sdk"
+        (fake_sdk / "platforms" / "android-35").mkdir(parents=True)
+        (fake_sdk / "platforms" / "android-35" / "android.jar").write_text("jar", encoding="utf-8")
+        (fake_sdk / "build-tools" / "35.0.0").mkdir(parents=True)
+        for tool_name in ("aapt2", "d8", "apksigner"):
+            (fake_sdk / "build-tools" / "35.0.0" / tool_name).write_text("bin", encoding="utf-8")
+
+        req = ce.ExecuteRequest(
+            execution_id="exec-syn-no-build",
+            operation="run",
+            project_source="synthetic-apk",
+            expected_source_revision=self.rev,
+            workflow_revision=self.rev,
+            expected_workflow_revision=self.rev,
+            out_dir=self.root / "syn_out",
+        )
+        with (
+            mock.patch.dict("os.environ", {"ANDROID_HOME": str(fake_sdk)}),
+            mock.patch.object(ce, "validate_apk_for_execution", return_value=meta),
+            mock.patch.object(ce, "run_gradle_build", side_effect=AssertionError("Gradle must not run")),
+            mock.patch.object(ce, "verify_apk_signature", return_value={"verified": True, "schemes": {"v2": True}}),
+            mock.patch.object(ce, "_prepare_hosted_emulator", side_effect=LabError("stop_before_boot", "verified pre-emulator")),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            rc, rep = ce.execute_request(req, work_dir=self.root / "syn_work", verify_revision_fn=lambda _r, _e: self.rev)
+        self.assertEqual(rc, 1)
+        self.assertEqual(rep["failure"]["category"], "stop_before_boot")
+        self.assertEqual(rep["build"]["status"], "not_run")
+        self.assertIsNone(rep["build"]["variant"])
+        self.assertEqual(rep["apk"]["sha256"], prov["sha256"])
+        self.assertTrue(rep["signature"]["verified"])
+
+        # Local ZIP evidence bundle packaging and integrity validation
+        ev_dir = self.root / "bundle_src"
+        ev_dir.mkdir()
+        png = make_fake_png(8, 8)
+        for fname, content in (
+            ("report.json", b'{"status":"passed"}'),
+            ("host_diagnostics.json", b'{"kvm":{"exists":true}}'),
+            ("preflight.json", b'{"passed":true}'),
+            ("logcat.txt", b"12-03 09:30:00.000 I/Test: ok\n"),
+            ("before.xml", syn_xml),
+            ("after.xml", syn_xml),
+            ("before.png", png),
+            ("after.png", png),
+        ):
+            (ev_dir / fname).write_bytes(content)
+        zip_out = self.root / "out" / "evidence.zip"
+        bundle = export_evidence_zip(ev_dir, {"schema_version": 1, "execution_id": "e1", "status": "succeeded"}, zip_out)
+        self.assertTrue(bundle["valid_zip"])
+        self.assertTrue(zip_out.is_file())
+        with zipfile.ZipFile(zip_out, "r") as zf:
+            names = set(zf.namelist())
+            for expected in ("manifest.json", "checksums.json", "SHA256SUMS.txt", "before.png", "after.png", "before.xml", "after.xml", "logcat.txt", "host_diagnostics.json", "preflight.json", "report.json"):
+                self.assertIn(expected, names)
