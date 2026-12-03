@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "execution_id": "c524f212-b2a5-4ed6-a462-232df1e916be",
+  "project_id": "26ad40fc-ee05-4c60-83e6-eb26e3a01beb",
+  "source_revision": "1f7d8d1cc026cff0936109dbcdb770316f48ca82",
+  "backend_id": "github-actions",
+  "workflow_run_id": "47074830202",
+  "status": "succeeded",
+  "transport": "bounded_log",
+  "build": {
+    "status": "succeeded",
+    "variant": "debug",
+    "module": ":app",
+    "log_ref": "build.txt"
+  },
+  "install": {
+    "status": "succeeded",
+    "exit_code": 0,
+    "output": "Performing Streamed Install\nSuccess\n"
+  },
+  "apk": {
+    "sha256": "3baa39c8730aa6e4a9ac99c5c6db88e1c4a9aabd2fa423a3bcb77fd848a1ebd4",
+    "size_bytes": 9549,
+    "package": "org.droidlab.gradlehello",
+    "launch_activity": "org.droidlab.gradlehello.MainActivity"
+  },
+  "device": {
+    "serial": "emulator-5554",
+    "api": 35,
+    "abi": "x86_64",
+    "profile": "default"
+  },
+  "toolchain": {
+    "emulator_version": "Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)",
+    "sdk_version": "35"
+  },
+  "events": [
+    {
+      "timestamp": "2026-12-03T09:19:17.670920Z",
+      "stage": "workflow_verify",
+      "status": "passed",
+      "message": "1: verified 1f7d8d1cc026cff0936109dbcdb770316f48ca82"
+    },
+    {
+      "timestamp": "2026-12-03T09:19:17.672808Z",
+      "stage": "checkout_verify",
+      "status": "passed",
+      "message": "2: verified 1f7d8d1cc026cff0936109dbcdb770316f48ca82"
+    },
+    {
+      "timestamp": "2026-12-03T09:20:16.443364Z",
+      "stage": "gradle_build",
+      "status": "passed",
+      "message": "3: built 3baa39c8730aa6e4a9ac99c5c6db88e1c4a9aabd2fa423a3bcb77fd848a1ebd4"
+    },
+    {
+      "timestamp": "2026-12-03T09:21:43.829017Z",
+      "stage": "boot",
+      "status": "passed",
+      "message": "4: sys.boot_completed=1"
+    },
+    {
+      "timestamp": "2026-12-03T09:21:51.990868Z",
+      "stage": "install",
+      "status": "passed",
+      "message": "5: installed org.droidlab.gradlehello"
+    },
+    {
+      "timestamp": "2026-12-03T09:21:55.288908Z",
+      "stage": "launch",
+      "status": "passed",
+      "message": "6: launched org.droidlab.gradlehello/.MainActivity pid=2358"
+    },
+    {
+      "timestamp": "2026-12-03T09:21:55.830089Z",
+      "stage": "foreground_verify",
+      "status": "passed",
+      "message": "7: foreground=org.droidlab.gradlehello (attempts=1)"
+    },
+    {
+      "timestamp": "2026-12-03T09:22:00.242479Z",
+      "stage": "before_capture",
+      "status": "passed",
+      "message": "8: captured before.xml and before.png"
+    },
+    {
+      "timestamp": "2026-12-03T09:22:03.304099Z",
+      "stage": "ui_assertion",
+      "status": "passed",
+      "message": "9: Gradle Hello"
+    },
+    {
+      "timestamp": "2026-12-03T09:22:05.891786Z",
+      "stage": "after_capture",
+      "status": "passed",
+      "message": "10: captured after.xml and after.png"
+    }
+  ],
+  "foreground_activity": "org.droidlab.gradlehello/.MainActivity",
+  "assertions": [
+    {
+      "timestamp": "2026-12-03T09:22:03.304099Z",
+      "stage": "ui_assertion",
+      "passed": true,
+      "assertion": "Gradle Hello"
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "before.png",
+      "path": "/tmp/droidlab-run7-evidence/before.png",
+      "width": 320,
+      "height": 640,
+      "sha256": "20098772a85b5b682ed39712c53264eee8fb9443ba044be8e3559719796e2d14",
+      "size_bytes": 6939,
+      "valid_png": true
+    },
+    {
+      "name": "after.png",
+      "path": "/tmp/droidlab-run7-evidence/after.png",
+      "width": 320,
+      "height": 640,
+      "sha256": "e6a195740fa50d91eb1249984af5147c4899bed32cb9dd0c1f0edd04f01fcde1",
+      "size_bytes": 6245,
+      "valid_png": true
+    }
+  ],
+  "logs": {
+    "emulator": "/tmp/droidlab-run7-evidence/emulator.txt",
+    "logcat": "/tmp/droidlab-run7-evidence/logcat.txt",
+    "build": "/tmp/droidlab-run7-evidence/build.txt",
+    "workflow": null
+  },
+  "exit_statuses": {
+    "workflow": 0,
+    "proof_runner": 0,
+    "emulator": 0,
+    "cleanup": 0
+  },
+  "duration_seconds": 171.36562611999997,
+  "cleanup": {
+    "attempted": true,
+    "succeeded": true,
+    "errors": []
+  },
+  "limitations": [
+    "Automated CI only",
+    "Bounded log transport; no GitHub Actions artifact uploads"
+  ]
+}

@@ -218,3 +218,38 @@ An independent review of `46ae6174d278a72d2a8f5978a35af5f7962aea14` identified i
 - **`docs/evidence/phase2-sixth-before.png`**: `5786` bytes, valid 8-bit RGBA `320x640` PNG (`5` chunks, `819840` decoded bytes), SHA-256 `fd6bd13b3c05337ad236d1580ed646adacc158566b9ac07c0790d0acb74433e0`. Visually inspected: dark top ActionBar reading `Gradle Hello` and white content area reading `Gradle Hello` (top-left).
 
 Preserved Run 6 evidence: `docs/evidence/phase2-sixth-report.json`, `docs/evidence/phase2-sixth-host-diagnostics.json`, `docs/evidence/phase2-sixth-preflight.json`, `docs/evidence/phase2-sixth-emulator.txt`, `docs/evidence/phase2-sixth-before.xml`, `docs/evidence/phase2-sixth-build.txt`, `docs/evidence/phase2-sixth-before.png`. No seventh run was dispatched. Phase 2 remains open pending fixes for the `gradle-hello` assertion disambiguation + `logcat` capture on failure, hosted `synthetic-apk` validation, and downloadable artifact retrieval.
+
+## Run 7: Corrective hosted CLI-dispatched `gradle-hello` execution (2026-12-03)
+
+- **Workflow**: `droidlab-execute.yml` (`DroidLab execution backend`)
+- **Workflow run URL**: `https://github.com/ALternate-cloud/DroidLab/actions/runs/47074830202` (`workflow_run_id`: `47074830202`)
+- **Dispatch method**: DroidLab CLI (`python3 -m droidlab ... run ... --backend github-actions --project-source gradle-hello --repository https://github.com/ALternate-cloud/DroidLab --revision 1f7d8d1cc026cff0936109dbcdb770316f48ca82 --module :app --variant debug --device-api 35 --device-abi x86_64 --device-profile default --evidence-transport synthetic_fixture_log --authorize`)
+- **Execution ID**: `c524f212-b2a5-4ed6-a462-232df1e916be`
+- **Source & workflow commit SHA**: `1f7d8d1cc026cff0936109dbcdb770316f48ca82`
+- **Runner / duration / conclusion**: `ubuntu-24.04`, `171.37s` (`2m 58s` job wall clock), **`success`** (exit code `0`)
+
+### Corrective changes verified locally & hosted
+
+1. **Resource ID disambiguation (`fixtures/native/gradle-hello/`)**: Defined `hello_message` in `app/src/main/res/values/ids.xml`, assigned `R.id.hello_message` in `MainActivity.java`, and updated `tools/cloud_execute.py` to assert `Selector(resource_id="org.droidlab.gradlehello:id/hello_message", text="Gradle Hello", enabled=True)` while preserving strict ambiguity rejection.
+2. **Failure-time evidence & cleanup ordering (`droidlab/apk_runner.py`, `droidlab/evidence.py`, `tools/proof_journey.py`, `tools/cloud_execute.py`)**: Refactored `execute_apk_journey()` to collect bounded timestamped `logcat -v time -d -t 150`, `failure.xml`, and `failure.png` before `am force-stop`, preserve earlier screenshots/assertions/events/install/foreground results via `result_out` + `LabError.details`, and isolate diagnostic/cleanup errors from overwriting the original failure.
+3. **Affirmative foreground verification (`droidlab/ui.py`)**: Added `require_foreground_package()` with bounded retries (`attempts=4`), failing with typed `LabError("foreground_unknown")` or `LabError("foreground_mismatch")` rather than accepting unknown state.
+
+### Stage-by-stage observed results
+
+| Stage | Result |
+|---|---|
+| Local preflight regression suite | **81 passed, 0 failed, 0 skipped** (`20.069s`) |
+| CLI dispatch & correlation | Passed (`execution_id=c524f212-b2a5-4ed6-a462-232df1e916be`, correlated to run `47074830202`) |
+| Workflow & checkout revision checks | Passed (`workflow_revision` and `actual_source_revision` verified as `1f7d8d1cc026cff0936109dbcdb770316f48ca82`) |
+| Native Gradle 8.9 build (`:app:assembleDebug`) | **Passed** (`BUILD SUCCESSFUL`, `log_ref: build.txt`) |
+| Built APK metadata | `org.droidlab.gradlehello` / `org.droidlab.gradlehello.MainActivity`, `9549` bytes, SHA-256 `3baa39c8730aa6e4a9ac99c5c6db88e1c4a9aabd2fa423a3bcb77fd848a1ebd4` |
+| Emulator readiness & Android 35 boot | Passed (`emulator 37.3.10.0`, `sys.boot_completed=1`, ADB state `device`) |
+| APK install, launch & foreground verification | **Passed** (`Performing Streamed Install` / `Success`; `org.droidlab.gradlehello/.MainActivity` PID `2358`; affirmative foreground check succeeded on attempt `1`: `mCurrentFocus`, `mFocusedApp`, `topResumedActivity`, `ResumedActivity`) |
+| Unambiguous `Gradle Hello` assertion | **Passed** (`org.droidlab.gradlehello:id/hello_message` + `"Gradle Hello"` uniquely matched in `before.xml`/`after.xml`) |
+| Screenshot capture & validation | **Passed** (`before.png` `6939` bytes SHA-256 `20098772a85b5b682ed39712c53264eee8fb9443ba044be8e3559719796e2d14`; `after.png` `6245` bytes SHA-256 `e6a195740fa50d91eb1249984af5147c4899bed32cb9dd0c1f0edd04f01fcde1`; both valid `320x640` RGBA PNGs) |
+| Timestamped `logcat` & UI hierarchy | **Passed** (`logcat.txt` `25,821` bytes timestamped `12-03 09:22:04...`; `before.xml` & `after.xml` `2565` bytes each) |
+| Evidence manifest & SQLite persistence | **Passed** (`schemas/evidence-v1.json` Draft 2020-12 validation passed; SQLite execution record persisted as `succeeded` / run `47074830202`) |
+| Application cleanup & emulator teardown | **Succeeded cleanly** (`app_cleanup.succeeded: true`, `emulator_process` pid `3325` terminated with `exit_code: 0`, `teardown.succeeded: true`) |
+| Restrictions verified | `ubuntu-24.04` runner, `0` artifact uploads, bounded log transport, no paid services, no credentials exposed |
+
+Preserved Run 7 evidence: `docs/evidence/phase2-seventh-report.json`, `docs/evidence/phase2-seventh-host-diagnostics.json`, `docs/evidence/phase2-seventh-preflight.json`, `docs/evidence/phase2-seventh-emulator.txt`, `docs/evidence/phase2-seventh-logcat.txt`, `docs/evidence/phase2-seventh-before.xml`, `docs/evidence/phase2-seventh-after.xml`, `docs/evidence/phase2-seventh-build.txt`, `docs/evidence/phase2-seventh-before.png`, `docs/evidence/phase2-seventh-after.png`. No eighth run was dispatched. Phase 2 remains incomplete pending independent `synthetic-apk` hosted validation and downloadable workflow artifact retrieval.

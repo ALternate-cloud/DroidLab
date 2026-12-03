@@ -1,0 +1,179 @@
+--------- beginning of main
+12-03 09:22:04.509 I/ConnectivityService(  558): Update capabilities for net 101 : +VALIDATED
+12-03 09:22:04.509 I/ConnectivityService(  558): Update score for net 101 : +EVER_VALIDATED+IS_VALIDATED
+--------- beginning of system
+12-03 09:22:04.510 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = READ_SMS, mode = allow, callingUid = 1001, oldMode = allow
+12-03 09:22:04.510 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = RECEIVE_SMS, mode = allow, callingUid = 1001, oldMode = allow
+12-03 09:22:04.510 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = RECEIVE_WAP_PUSH, mode = allow, callingUid = 1001, oldMode = allow
+12-03 09:22:04.511 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = SEND_SMS, mode = allow, callingUid = 1001, oldMode = allow
+12-03 09:22:04.513 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = READ_CELL_BROADCASTS, mode = allow, callingUid = 1001, oldMode = allow
+12-03 09:22:04.514 I/GnssNetworkConnectivityHandler(  558): updateNetworkState, state=CLOSED, connected=true, network=101, capabilityFlags=2, availableNetworkCount: 2
+12-03 09:22:04.516 D/com.android.ons.ONSProfileActivator( 1088): Internet connection available
+12-03 09:22:04.520 D/ConnectivityService(  558): NetReassign [no changes] [c 0] [a 0] [i 4]
+12-03 09:22:04.525 D/nativeloader( 3058): Configuring clns-shared-7 for other apk /system/priv-app/DynamicSystemInstallationService/DynamicSystemInstallationService.apk. target_sdk_version=35, uses_libraries=, library_path=/system/priv-app/DynamicSystemInstallationService/lib/x86_64:/system/priv-app/DynamicSystemInstallationService/DynamicSystemInstallationService.apk!/lib/x86_64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.android.dynsystem:/system/priv-app/DynamicSystemInstallationService:/system/lib64:/system_ext/lib64
+12-03 09:22:04.527 D/ShortcutService(  558): Saving package item com.google.android.as to /data/system_ce/0/shortcut_service/launchers/com.google.android.as0.xml
+12-03 09:22:04.531 D/ConnectivityService(  558): Setting DNS servers for network 101 to [/10.0.2.3]
+12-03 09:22:04.531 D/DnsManager(  558): sendDnsConfigurationForNetwork(101, [10.0.2.3], [], 1800, 25, 8, 64, 0, 0, , [10.0.2.3], [0], true, [eth0])
+12-03 09:22:04.532 I/resolv  (  359): setDoh: No suitable DoH server found
+12-03 09:22:04.532 W/resolv  (  359): Validating DnsTlsServer {10.0.2.3/} with mark 0xf0065
+12-03 09:22:04.532 I/resolv  (  359): Connecting to {10.0.2.3/} with mark 0xf0065
+12-03 09:22:04.532 I/netd    (  359): setResolverConfiguration(ResolverParamsParcel{netId: 101, sampleValiditySeconds: 1800, successThreshold: 25, minSamples: 8, maxSamples: 64, baseTimeoutMsec: 0, retryCount: 0, servers: [10.0.2.3], domains: [], tlsName: , tlsServers: [10.0.2.3], tlsFingerprints: [], caCertificate: , tlsConnectTimeoutMs: 0, resolverOptions: (null), transportTypes: [0], meteredNetwork: true, dohParams: (null), interfaceNames: [eth0]}) <0.88ms>
+12-03 09:22:04.534 I/resolv  (  359):  SSL_connect returned -1 with mark 0xf0065
+12-03 09:22:04.534 W/resolv  (  359): SSL_connect ssl error =5, mark 0xf0065: Connection refused
+12-03 09:22:04.534 W/resolv  (  359): TLS Handshake failed
+12-03 09:22:04.534 W/resolv  (  359): query failed
+12-03 09:22:04.534 W/resolv  (  359): validateDnsTlsServer returned 0 for {10.0.2.3/}
+12-03 09:22:04.534 W/resolv  (  359): Validation failed
+12-03 09:22:04.534 D/BootBroadcastReceiver( 1089): refresh periodic job from action=android.intent.action.BOOT_COMPLETED
+12-03 09:22:04.545 D/CompatChangeReporter( 3058): Compat change id reported: 202956589; UID 1000; state: ENABLED
+12-03 09:22:04.547 W/IPCThreadState(  558): Sending oneway calls to frozen process.
+12-03 09:22:04.549 D/ImsResolver( 1088): maybeAddedImsService, packageName: com.google.android.devicelockcontroller
+12-03 09:22:04.549 W/IPCThreadState(  558): Sending oneway calls to frozen process.
+12-03 09:22:04.549 W/IPCThreadState(  558): Sending oneway calls to frozen process.
+12-03 09:22:04.552 D/CallNotifier( 1088): updatePhoneStateListeners: update CF notifications.
+12-03 09:22:04.552 I/NotificationMgr( 1088): updateCfi: subId= 1, visible=N
+12-03 09:22:04.561 D/WifiNl80211Manager(  558): Scan result ready event
+12-03 09:22:04.561 D/WifiNative(  558): Scan result ready event
+12-03 09:22:04.566 I/netd    (  359): tetherGetStats() -> {[]} <0.49ms>
+12-03 09:22:04.571 I/NotificationMgr( 1088): updateMwi(): subId 1 update to false
+12-03 09:22:04.593 D/PeriodicJobManager( 1089): schedule next alarm job at Dec 03, 2026, 10:00:00
+12-03 09:22:04.607 D/nativeloader( 1027): Load libandroid_net_connectivity_com_android_net_module_util_jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity.jar: ok
+12-03 09:22:04.611 I/HalDevMgr(  558): bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-03 09:22:04.622 I/Telephony( 1088): TelecomAccountRegistry: onSubscriptionsChanged - update accounts
+12-03 09:22:04.622 I/Telephony( 1088): PstnIncomingCallNotifier: Unregistering: [0]
+12-03 09:22:04.622 D/Telephony( 1088): Unregistering: Handler (com.android.internal.telephony.GsmCdmaPhone) {db73efd}
+12-03 09:22:04.622 I/PhoneInterfaceManager( 1088): unregisterMmTelCapabilityCallback: 1 is inactive, ignoring unregister.
+12-03 09:22:04.622 I/PhoneInterfaceManager( 1088): unregisterImsRegistrationCallback: 1is inactive, ignoring unregister.
+12-03 09:22:04.627 I/Telephony( 1088): TelecomAccountRegistry: setupAccounts: Found 1 phones.  Attempting to register.
+12-03 09:22:04.627 I/Telephony( 1088): TelecomAccountRegistry: setupAccounts: Phone with subscription id 1
+12-03 09:22:04.630 V/GraphicsEnvironment( 3058): Currently set values for:
+12-03 09:22:04.630 V/GraphicsEnvironment( 3058):   angle_gl_driver_selection_pkgs=[]
+12-03 09:22:04.630 V/GraphicsEnvironment( 3058):   angle_gl_driver_selection_values=[]
+12-03 09:22:04.630 V/GraphicsEnvironment( 3058): Global.Settings values are invalid: number of packages: 0, number of values: 0
+12-03 09:22:04.630 V/GraphicsEnvironment( 3058): Neither updatable production driver nor prerelease driver is supported.
+12-03 09:22:04.640 V/SimultaneousCallingTracker( 1088): Device is not simultaneous calling capable
+12-03 09:22:04.604 W/NetworkMonitor/( 1027): type=1400 audit(0.0:31): avc:  granted  { read } for  name="psched" dev="proc" ino=4026532021 scontext=u:r:network_stack:s0 tcontext=u:object_r:proc_net:s0 tclass=file
+12-03 09:22:04.645 D/Telephony( 1088): isEmergencyPreferredAccount: subId=1, activeData=1
+12-03 09:22:04.645 D/Telephony( 1088): isEmergencyPreferredAccount: Device does not require preference.
+12-03 09:22:04.645 I/Telephony( 1088): isRttCurrentlySupported -- regular acct, hasVoiceAvailability: false
+12-03 09:22:04.645 I/Telephony( 1088):  isRttSupported: false
+12-03 09:22:04.645 I/Telephony( 1088):  alwaysAllowWhileRoaming: false
+12-03 09:22:04.645 I/Telephony( 1088):  isRoaming: false
+12-03 09:22:04.645 I/Telephony( 1088):  isOnWfc: false
+12-03 09:22:04.604 W/NetworkMonitor/( 1027): type=1400 audit(0.0:32): avc:  granted  { read open } for  path="/proc/1027/net/psched" dev="proc" ino=4026532021 scontext=u:r:network_stack:s0 tcontext=u:object_r:proc_net:s0 tclass=file
+12-03 09:22:04.674 I/NetworkScheduler.Stats( 1223): Task com.google.android.gms/com.google.android.gms.ads.social.GcmSchedulerWakeupService finished executing. cause:1 result: 1 elapsed_millis: 457 uptime_millis: 457 exec_start_elapsed_seconds: 55 [CONTEXT service_id=218 ]
+12-03 09:22:04.604 W/NetworkMonitor/( 1027): type=1400 audit(0.0:33): avc:  granted  { getattr } for  path="/proc/1027/net/psched" dev="proc" ino=4026532021 scontext=u:r:network_stack:s0 tcontext=u:object_r:proc_net:s0 tclass=file
+12-03 09:22:04.688 D/CompatChangeReporter(  558): Compat change id reported: 151861875; UID 1027; state: ENABLED
+12-03 09:22:04.688 V/GrammaticalInflectionUtils(  558): AttributionSource: AttributionSource { uid = 1027, packageName = null, attributionTag = null, token = android.os.Binder@d75dbf8, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-03 09:22:04.694 D/BatterySettingsMigrateChecker( 1089): onReceive: Intent { act=android.intent.action.BOOT_COMPLETED flg=0x89000010 cmp=com.android.settings/.fuelgauge.BatterySettingsMigrateChecker (has extras) } owner: true
+12-03 09:22:04.694 D/BatterySettingsMigrateChecker( 1089): invoke verifySaverConfiguration()
+12-03 09:22:04.695 D/BatterySettingsMigrateChecker( 1089): invoke verifyOptimizationModes()
+12-03 09:22:04.696 D/Zygote  (  360): Forked child process 3081
+12-03 09:22:04.698 I/ActivityManager(  558): Start proc 3081:com.android.dynsystem:dynsystem/1000 for service {com.android.dynsystem/com.android.dynsystem.DynamicSystemInstallationService}
+12-03 09:22:04.713 I/ystem:dynsystem( 3081): Using CollectorTypeCMC GC.
+12-03 09:22:04.713 W/ystem:dynsystem( 3081): Unexpected CPU variant for x86: x86_64.
+12-03 09:22:04.713 W/ystem:dynsystem( 3081): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-03 09:22:04.715 D/Zygote  (  360): Forked child process 3085
+12-03 09:22:04.727 D/ShortcutService(  558): Saving package item com.google.android.apps.nexuslauncher to /data/system_ce/0/shortcut_service/launchers/com.google.android.apps.nexuslauncher0.xml
+12-03 09:22:04.728 E/ystem:dynsystem( 3081): Not starting debugger since process cannot load the jdwp agent.
+12-03 09:22:04.735 I/com.android.nfc( 3085): Using CollectorTypeCMC GC.
+12-03 09:22:04.735 W/com.android.nfc( 3085): Unexpected CPU variant for x86: x86_64.
+12-03 09:22:04.735 W/com.android.nfc( 3085): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-03 09:22:04.741 E/com.android.nfc( 3085): Not starting debugger since process cannot load the jdwp agent.
+12-03 09:22:04.742 D/ShortcutService(  558): Saving package item com.android.systemui to /data/system_ce/0/shortcut_service/launchers/com.android.systemui0.xml
+12-03 09:22:04.745 W/ActivityManager(  558): Slow operation: 56ms so far, now at startProcess: done updating battery stats
+12-03 09:22:04.745 W/ActivityManager(  558): Slow operation: 56ms so far, now at startProcess: building log message
+12-03 09:22:04.745 I/ActivityManager(  558): Start proc 3085:com.android.nfc/1027 for broadcast {com.android.nfc/com.android.nfc.NfcBootCompletedReceiver}
+12-03 09:22:04.745 W/ActivityManager(  558): Slow operation: 56ms so far, now at startProcess: starting to update pids map
+12-03 09:22:04.751 D/NetworkStatsObservers(  558): Registering observer for RequestInfo from pid/uid:558/1000(android) for DataUsageRequest [ requestId=5, networkTemplate=NetworkTemplate: matchRule=MOBILE, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES, defaultNetwork=NO, thresholdInBytes=3458664 ] accessLevel:3
+12-03 09:22:04.756 D/NetworkStatsObservers(  558): Unregistering RequestInfo from pid/uid:558/1000(android) for DataUsageRequest [ requestId=4, networkTemplate=NetworkTemplate: matchRule=MOBILE, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES, defaultNetwork=NO, thresholdInBytes=3462472 ] accessLevel:3
+12-03 09:22:04.758 D/nativeloader( 3081): Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-03 09:22:04.760 W/ActivityManager(  558): Slow operation: 72ms so far, now at startProcess: done updating pids map
+12-03 09:22:04.762 D/nativeloader( 3085): Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-03 09:22:04.770 E/SmsApplication( 1089): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-03 09:22:04.771 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 10138, code = READ_CELL_BROADCASTS, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.772 I/Telephony( 1088): TelecomAccountRegistry$AccountEntry: registerPstnPhoneAccount: Registering account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]] with Telecom. subId=1
+12-03 09:22:04.781 W/SmsApplication( 1089): com.google.android.cellbroadcastreceiver does not have OP_WRITE_SMS:  (fixing)
+12-03 09:22:04.781 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 10188, code = READ_SMS, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.789 I/Telecom (  558): TelecomServiceImpl$1: registerPhoneAccount: account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@ALA🔒
+12-03 09:22:04.789 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 10188, code = RECEIVE_SMS, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.791 W/AiAiAutofill( 1405): Failed to set whitelist for augmented autofill service.
+12-03 09:22:04.791 W/AiAiAutofill( 1405): java.lang.SecurityException: caller is not user's Augmented Autofill Service
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at android.view.autofill.AutofillManager.setAugmentedAutofillWhitelist(AutofillManager.java:2858)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at ema.c(PG:66)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at emw.h(PG:81)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at emw.j(PG:4)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at emw.i(PG:35)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at emy.a(PG:3)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at icx.run(PG:61)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at hqv.run(PG:11)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at wqm.a(PG:3)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at wpo.run(PG:21)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at wqn.run(PG:5)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at hqv.run(PG:221)
+12-03 09:22:04.791 W/AiAiAutofill( 1405): 	at java.lang.Thread.run(Thread.java:1012)
+12-03 09:22:04.794 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 10188, code = RECEIVE_WAP_PUSH, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.799 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 10188, code = SEND_SMS, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.801 D/SharedPreferencesImpl( 1474): Time required to fsync /data/user/0/com.google.android.gms/shared_prefs/usage_stats_manager_prefs.xml: [<1: 0, <2: 0, <4: 0, <8: 0, <16: 0, <32: 0, <64: 0, <128: 0, <256: 0, <512: 1, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+12-03 09:22:04.804 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 10188, code = READ_CELL_BROADCASTS, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.805 I/Telecom (  558): PhoneAccountRegistrar: Modify account: [ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}]: TSI.rPA(cap)@ALA🔒
+12-03 09:22:04.805 I/Telecom (  558): CallsManager: handlePhoneAccountChanged: phoneAccount=[[X] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@ALA🔒
+12-03 09:22:04.806 D/ShortcutService(  558): Getting shortcuts for launcher= com.google.android.asuser=0 pkg=null
+12-03 09:22:04.806 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = READ_SMS, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.812 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = RECEIVE_SMS, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.816 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = RECEIVE_WAP_PUSH, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.827 I/PhenotypeBackgroundRecv( 1342): Skipping com.google.android.apps.wellbeing.device#com.google.android.apps.wellbeing which doesn't use ProcessStable flags.
+12-03 09:22:04.831 E/RoleControllerServiceImpl(  558): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-03 09:22:04.831 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = SEND_SMS, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.833 I/netd    (  359): tetherGetStats() -> {[]} <0.27ms>
+12-03 09:22:04.833 I/Telecom (  558): PhoneAccountRegistrar: getSimCallManager: SimCallManager for subId 1 queried, returning: null: TSI.rPA(cap)@ALA🔒
+12-03 09:22:04.841 I/Telecom (  558): PhoneAccountRegistrar: Notifying telephony of voice service override change for 1 SIMs, hasService = false: TSI.rPA(cap)@ALA🔒
+12-03 09:22:04.844 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = READ_CELL_BROADCASTS, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.845 I/RoleControllerServiceImpl(  558): Removing package that no longer qualifies for the role, package: com.google.android.devicelockcontroller, role: android.app.role.SYSTEM_FINANCED_DEVICE_CONTROLLER
+12-03 09:22:04.845 I/AlarmManager( 1223): setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 586460]
+12-03 09:22:04.860 W/BpBinder( 3086): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-03 09:22:04.861 W/ProcessState( 3086): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-03 09:22:04.870 I/hwservicemanager(  147): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-03 09:22:04.870 I/Gralloc4( 3086): mapper 4.x is not supported
+--------- beginning of kernel
+12-03 09:22:05.037 I/servicemanager(    0): Caller(pid=3086,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-03 09:22:04.880 I/PhoneInterfaceManager( 1088): setVoiceServiceStateOverride: subId=1, phone=Handler (com.android.internal.telephony.GsmCdmaPhone) {db73efd}, hasService=false, callingPackage=com.android.server.telecom
+12-03 09:22:04.890 I/Telephony( 1088): TelecomAccountRegistry$AccountEntry: Registered phoneAccount: [[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]] with handle: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}
+12-03 09:22:04.901 I/Telephony( 1088): PstnIncomingCallNotifier: Registering: [0]
+12-03 09:22:04.912 D/Telephony( 1088): Registering: Handler (com.android.internal.telephony.GsmCdmaPhone) {db73efd}
+12-03 09:22:04.919 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 10194, code = POST_NOTIFICATION, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.933 I/WM-WorkerWrapper( 1531): Worker result FAILURE for Work [ id=7eb42ffc-f433-4220-8650-542c74289389, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker,TikTokWorker#com.google.android.apps.search.googleapp.notifications.accountsettings.LocationReportWorker } ]
+12-03 09:22:04.935 E/SmsApplication( 1089): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-03 09:22:04.935 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 10138, code = READ_CELL_BROADCASTS, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.939 W/Telephony( 1088): registerMmTelCapabilityCallback: registration failed, no ImsService available. Exception: code: 1
+12-03 09:22:04.943 W/Telephony( 1088): registerImsRegistrationCallback: registration failed, no ImsService available. Exception: code: 1
+12-03 09:22:04.944 D/Telephony( 1088): Finished registering mSimultaneousCallingTrackerListener for phoneId = 0; subId = 1
+12-03 09:22:04.945 D/NetworkStatsObservers(  558): Unregistering RequestInfo from pid/uid:558/1000(android) for DataUsageRequest [ requestId=5, networkTemplate=NetworkTemplate: matchRule=MOBILE, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES, defaultNetwork=NO, thresholdInBytes=3458664 ] accessLevel:3
+12-03 09:22:04.945 W/ActivityManager(  558): Slow operation: 66ms so far, now at attachApplicationLocked: immediately before bindApplication
+12-03 09:22:04.945 W/ActivityManager(  558): Slow operation: 67ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-03 09:22:04.950 W/ActivityManager(  558): Slow operation: 72ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-03 09:22:04.953 W/ActivityManager(  558): Slow operation: 74ms so far, now at attachApplicationLocked: after updateOomAdjLocked
+12-03 09:22:04.954 D/NetworkStatsObservers(  558): Registering observer for RequestInfo from pid/uid:558/1000(android) for DataUsageRequest [ requestId=6, networkTemplate=NetworkTemplate: matchRule=MOBILE, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES, defaultNetwork=NO, thresholdInBytes=3457271 ] accessLevel:3
+12-03 09:22:04.957 I/Telephony( 1088): Carrier-config changed, checking for phone account updates.
+12-03 09:22:04.957 D/Telephony( 1088): TelecomAccountRegistry: handleCarrierConfigChange: subId=1, accountSubId=1
+12-03 09:22:04.962 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = READ_SMS, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.963 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = RECEIVE_SMS, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.964 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = RECEIVE_WAP_PUSH, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.964 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = SEND_SMS, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.966 W/AppOpService(  558): Ignored setUidMode call for runtime permission app op: uid = 1001, code = READ_CELL_BROADCASTS, mode = allow, callingUid = 1000, oldMode = allow
+12-03 09:22:04.969 D/BatteryOptimizeUtils( 1089): refresh com.google.android.deskclock state, allowlisted = false, mode = 0
+12-03 09:22:04.979 D/Telephony( 1088): isEmergencyPreferredAccount: subId=1, activeData=1
+12-03 09:22:04.979 D/Telephony( 1088): isEmergencyPreferredAccount: Device does not require preference.
+12-03 09:22:04.980 W/DynamicDenylistManager( 1089): resetDenylistIfNeeded: there is no valid UIDs
+12-03 09:22:04.980 I/DynamicDenylistManager( 1089): clearSharedPreferences()
+12-03 09:22:04.983 W/Telephony( 1088): registerMmTelCapabilityCallback: registration failed, no ImsService available. Exception: code: 1
+12-03 09:22:04.987 I/netd    (  359): tetherGetStats() -> {[]} <0.48ms>
+12-03 09:22:04.997 I/netd    (  359): bandwidthRemoveInterfaceQuota(eth0) <0.57ms>
+12-03 09:22:04.998 I/netd    (  359): bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <0.39ms>
+12-03 09:22:04.999 E/RoleControllerServiceImpl(  558): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.devicelockcontroller, role: android.app.role.SYSTEM_FINANCED_DEVICE_CONTROLLER
