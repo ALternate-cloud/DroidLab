@@ -1,0 +1,1 @@
+{"schema_version": 1, "execution_id": "47051231363", "project_id": "standalone-journey-fixture", "source_revision": "585ff58aaec27fbf12878d7dee47c8643c52b735", "backend": "github-actions", "device": {"serial": "emulator-5554", "api": 35}, "events": [], "status": "running", "limitations": ["Automated CI only"], "duration_seconds": 300.690493972}

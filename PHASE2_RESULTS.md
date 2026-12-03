@@ -13,3 +13,39 @@ The sdkmanager failure has been addressed by adding SDK command-line tools, plat
 Phase 2 remains incomplete. Reusable backend, complete CLI integration, validated artifact retrieval and remaining execution tests follow the successful real execution milestone. Phase 3 remains gated on review.
 
 GitHub billing conditions were checked at [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions). Actual account charges were not readable. The selected compute and log-only storage path falls under the documented free conditions.
+
+## Second authorized run
+
+[Run 47051231363](https://github.com/ALternate-cloud/DroidLab/actions/runs/47051231363) executed commit 585ff58aaec27fbf12878d7dee47c8643c52b735 on 3 December 2026. The job lasted 6 minutes 29 seconds, from 06:35:45 to 06:42:14 UTC. Exactly one additional manual dispatch was issued.
+
+Runner setup, checkout and JDK selection succeeded. The Android step failed. Checkout cleanup and job cleanup succeeded.
+
+| Milestone | Actual result |
+|---|---|
+| SDK PATH correction | Validated, sdkmanager completed |
+| KVM | Version 12 installed and usable |
+| APK build | Compilation, packaging, alignment and signing completed, established by reaching the later boot check under set -e |
+| Emulator readiness | Failed after 300 seconds, emulator-5554 absent |
+| Install and launch | Not reached |
+| Automated interaction | Not reached |
+| Screenshots and hierarchy | Not captured |
+| Logcat | Unavailable without the device |
+| Artifact uploads | None |
+
+The retrieved report's SHA-256 was validated against its log marker. It is retained unchanged at docs/evidence/phase2-second-report.json. Its status incorrectly remained "running" after failure. The workflow failure and traceback are authoritative. Concise diagnostics are retained at docs/evidence/phase2-second-run.txt.
+
+The emulator's redirected log was lost when the hosted runner ended. Its absence prevents establishing the underlying startup cause.
+
+## Pre-Run-3 diagnostic corrections and review
+
+Before authorizing a third run, the proof harness (`tools/cloud_proof.sh` and `tools/proof_journey.py`) was hardened and tested locally with mocked subprocesses and fixtures (`tests/test_cloud_proof.py`):
+
+- **Process and exit-code tracking**: `tools/cloud_proof.sh` now launches the emulator via a supervisor subshell that records the emulator PID and exit status (`/tmp/proof/emulator.pid` and `/tmp/proof/emulator.exit`) and cleans up only on shell `EXIT` after Python diagnostic collection finishes. `tools/proof_journey.py` inspects `/proc/<pid>/stat` to distinguish `running`, `zombie` (`Z`), and `missing` processes instead of relying on `os.kill(pid, 0)`.
+- **Startup and host diagnostics**: Captures `emulator -version`, `emulator -accel-check` output and exit code, configured system image (`source.properties` and `avdmanager list avd`), emulator startup arguments (`/tmp/proof/emulator-args.txt`), CPU/virt flags, memory, disk usage, and `/dev/kvm` permissions. Preserves both the startup head and failure tail of `emulator.log` within a bounded 32 KiB buffer.
+- **ADB and failure classification**: Runs `adb start-server` before emulator launch, polls `sys.boot_completed` up to a bounded 600-second timeout (within the 30-minute workflow limit), captures `adb devices -l` and boot properties (`sys.boot_completed`, `dev.bootcomplete`, `init.svc.bootanim`) on failure, and classifies failures into `emulator_process_crashed`, `adb_failure`, `boot_timeout`, `application_failure`, or `unexpected_error`. Each diagnostic collector runs independently so individual failures do not suppress `report.json` or sibling evidence.
+- **Log transport ordering and screenshot policy**: `emit_log_evidence` omits `.png` screenshots from public workflow logs (recording size, SHA-256, and PNG dimensions in `report.json` instead), emits `report.json`, `host_diagnostics.json`, `emulator.txt`, and `logcat.txt` before UI XML dumps, and skips oversized non-image files cleanly without aborting remaining emissions.
+- **Runner comparison (`ReactiveCircus/android-emulator-runner` vs custom script)**: Retained the custom bash/Python runner to avoid adding a third-party GitHub Action dependency and to preserve structured failure classification, zombie/exit-code capture, and priority-ordered log diagnostics. Adopted `ReactiveCircus`'s 600-second boot-timeout default and explicit `adb start-server`; noted that if API 35 cold boot still hits resource limits, increasing `-memory` (e.g., 4096 MB) and setting an explicit `--device`/CPU core count are the next tuning options.
+
+Local mocked unit tests (`tests/test_cloud_proof.py`), Bash syntax (`bash -n`), Python compilation, and the existing DroidLab regression suite passed locally (`jsonschema` schema-validation tests skipped where `jsonschema` is absent). Mocked unit tests validate harness logic only and are **not** real Android execution evidence.
+
+No third run was dispatched. No cache or artifact upload ran, and the job uses public standard Ubuntu compute. Account-specific billing is still unreadable. Phase 2 remains incomplete. A further manual run needs explicit authorization.

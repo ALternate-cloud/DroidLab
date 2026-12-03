@@ -1,93 +1,641 @@
 """Single bounded device trial. Evidence is real device output."""
 import base64
+from dataclasses import dataclass
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shutil
+import stat as stat_mod
+import struct
 import subprocess
+import sys
 import time
 import xml.etree.ElementTree as ET
 
-start = time.monotonic()
-events = []
-report = dict(schema_version=1, execution_id=os.environ["GITHUB_RUN_ID"],
-              project_id="standalone-journey-fixture", source_revision=os.environ["GITHUB_SHA"],
-              backend="github-actions", device=dict(serial="emulator-5554", api=35),
-              events=events, status="running", limitations=["Automated CI only"])
-out = Path("evidence")
+DEFAULT_SERIAL = "emulator-5554"
+DEFAULT_BOOT_TIMEOUT_SECONDS = 600
+DEFAULT_POLL_INTERVAL_SECONDS = 2.0
+DEFAULT_ADB_TIMEOUT_SECONDS = 30.0
+DEFAULT_EMULATOR_LOG_MAX_BYTES = 32768
+DEFAULT_LOGCAT_MAX_BYTES = 65536
+DEFAULT_TRANSPORT_MAX_BYTES = 500000
+PRIORITY_ORDER = (
+    "report.json",
+    "host_diagnostics.json",
+    "emulator.txt",
+    "logcat.txt",
+    "before.xml",
+    "after.xml",
+)
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
-def adb(*args):
-    return subprocess.check_output(["adb", "-s", "emulator-5554", *args], timeout=30)
+class ProofError(RuntimeError):
+    """Typed failure carrying an explicit diagnostic category."""
+
+    def __init__(self, category: str, message: str):
+        super().__init__(message)
+        self.category = category
 
 
-def hierarchy():
-    adb("shell", "uiautomator", "dump", "/sdcard/window.xml")
-    return adb("exec-out", "cat", "/sdcard/window.xml")
+@dataclass
+class ProofConfig:
+    """Paths, identifiers, and bounded budgets for one proof execution."""
+
+    serial: str = DEFAULT_SERIAL
+    apk_path: Path = Path("/tmp/proof/app.apk")
+    package: str = "org.droidlab.journey"
+    out_dir: Path = Path("evidence")
+    emulator_log_path: Path = Path("/tmp/proof/emulator.log")
+    emulator_pid_path: Path = Path("/tmp/proof/emulator.pid")
+    emulator_exit_path: Path = Path("/tmp/proof/emulator.exit")
+    emulator_args_path: Path = Path("/tmp/proof/emulator-args.txt")
+    accel_check_path: Path = Path("/tmp/proof/accel-check.txt")
+    accel_rc_path: Path = Path("/tmp/proof/accel-check.rc")
+    proc_root: Path = Path("/proc")
+    kvm_path: Path = Path("/dev/kvm")
+    android_home: Path | None = None
+    system_image: str = "system-images;android-35;google_apis;x86_64"
+    emulator_pid: int | None = None
+    boot_timeout_seconds: float = DEFAULT_BOOT_TIMEOUT_SECONDS
+    poll_interval_seconds: float = DEFAULT_POLL_INTERVAL_SECONDS
+    adb_timeout_seconds: float = DEFAULT_ADB_TIMEOUT_SECONDS
+    emulator_log_max_bytes: int = DEFAULT_EMULATOR_LOG_MAX_BYTES
+    logcat_max_bytes: int = DEFAULT_LOGCAT_MAX_BYTES
+    transport_max_bytes: int = DEFAULT_TRANSPORT_MAX_BYTES
+    execution_id: str = "local"
+    source_revision: str = "unknown"
+
+    @classmethod
+    def from_env(cls) -> "ProofConfig":
+        """Build configuration from the process environment."""
+        pid_raw = os.environ.get("DROIDLAB_EMULATOR_PID", "").strip()
+        pid = int(pid_raw) if pid_raw.isdigit() else None
+        if pid is None:
+            pid_file = Path("/tmp/proof/emulator.pid")
+            if pid_file.is_file():
+                text = pid_file.read_text(encoding="utf-8", errors="replace").strip()
+                if text.isdigit():
+                    pid = int(text)
+        android_home_raw = os.environ.get("ANDROID_HOME")
+        return cls(
+            android_home=Path(android_home_raw) if android_home_raw else None,
+            system_image=os.environ.get("DROIDLAB_SYSTEM_IMAGE", "system-images;android-35;google_apis;x86_64"),
+            emulator_pid=pid,
+            boot_timeout_seconds=float(os.environ.get("DROIDLAB_BOOT_TIMEOUT_SECONDS", DEFAULT_BOOT_TIMEOUT_SECONDS)),
+            execution_id=os.environ.get("GITHUB_RUN_ID", "local"),
+            source_revision=os.environ.get("GITHUB_SHA", "unknown"),
+        )
 
 
-def tap(text):
-    root = ET.fromstring(hierarchy())
-    node = next(n for n in root.iter("node") if text in (n.get("text"), n.get("content-desc")))
-    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
-    adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
-
-
-def assertion(text):
-    deadline = time.monotonic()+20
-    while time.monotonic() < deadline:
-        xml = hierarchy()
-        if any(n.get("text") == text for n in ET.fromstring(xml).iter("node")):
-            events.append(dict(assertion=text, passed=True))
-            return xml
-        time.sleep(1)
-    raise RuntimeError("UI assertion failed: "+text)
-
-
-try:
-    deadline = time.monotonic()+300
-    while time.monotonic() < deadline:
+def inspect_process(pid: int | None, proc_root: Path = Path("/proc")) -> dict:
+    """Return process state distinguishing running, zombie, and missing processes."""
+    if pid is None:
+        return {"pid": None, "state": "unknown"}
+    stat_path = proc_root / str(pid) / "stat"
+    if proc_root.is_dir():
         try:
-            if adb("shell", "getprop", "sys.boot_completed").strip() == b"1":
-                break
-        except subprocess.SubprocessError:
-            pass
-        time.sleep(2)
-    else:
-        raise RuntimeError("Emulator boot timeout")
-    adb("shell", "input", "keyevent", "82")
-    report["install"] = adb("install", "/tmp/proof/app.apk").decode()
-    activity = adb("shell", "cmd", "package", "resolve-activity", "--brief",
-                   "org.droidlab.journey").decode().strip().splitlines()[-1]
-    report["launch"] = adb("shell", "am", "start", "-W", "-n", activity).decode()
-    report["pid"] = adb("shell", "pidof", "org.droidlab.journey").decode().strip()
-    if not report["pid"]:
-        raise RuntimeError("App process absent")
-    out.joinpath("before.xml").write_bytes(assertion("DroidLab welcome"))
-    out.joinpath("before.png").write_bytes(adb("exec-out", "screencap", "-p"))
-    tap("Name")
-    adb("shell", "input", "text", "Ada")
-    adb("shell", "input", "keyevent", "4")
-    tap("Continue")
-    assertion("Hello Ada")
-    tap("Confirm")
-    out.joinpath("after.xml").write_bytes(assertion("Journey complete"))
-    out.joinpath("after.png").write_bytes(adb("exec-out", "screencap", "-p"))
-    report["status"] = "passed"
-finally:
-    report["duration_seconds"] = time.monotonic()-start
+            raw_stat = stat_path.read_text(encoding="utf-8", errors="replace")
+        except (FileNotFoundError, ProcessLookupError):
+            return {"pid": pid, "state": "missing"}
+        except OSError as exc:
+            return {"pid": pid, "state": "unknown", "error": str(exc)}
+        # Comm field may contain spaces or parentheses; parse after the final ')'.
+        tail = raw_stat.rsplit(")", 1)[-1].strip().split()
+        proc_state = tail[0] if tail else "?"
+        if proc_state == "Z":
+            return {"pid": pid, "state": "zombie", "proc_state": proc_state}
+        return {"pid": pid, "state": "running", "proc_state": proc_state}
     try:
-        out.joinpath("logcat.txt").write_bytes(adb("logcat", "-d", "-t", "150")[:65536])
-    except subprocess.SubprocessError:
-        pass
-    out.joinpath("report.json").write_text(json.dumps(report))
-    for path in sorted(out.iterdir()):
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return {"pid": pid, "state": "missing"}
+    except PermissionError:
+        return {"pid": pid, "state": "running", "proc_state": "unknown"}
+    return {"pid": pid, "state": "running", "proc_state": "unknown"}
+
+
+def read_exit_code(exit_path: Path, wait_seconds: float = 0.5) -> int | None:
+    """Read an integer exit status written by the emulator supervisor, waiting briefly if needed."""
+    deadline = time.monotonic() + max(0.0, wait_seconds)
+    while True:
+        if exit_path.is_file():
+            raw = exit_path.read_text(encoding="utf-8", errors="replace").strip()
+            if raw.lstrip("-").isdigit():
+                return int(raw)
+            return None
+        if time.monotonic() >= deadline:
+            return None
+        time.sleep(0.05)
+
+
+def read_bounded_log(path: Path, max_bytes: int = DEFAULT_EMULATOR_LOG_MAX_BYTES) -> bytes:
+    """Read a log file preserving both startup head and failure tail within max_bytes."""
+    raw = path.read_bytes()
+    if len(raw) <= max_bytes:
+        return raw
+    if max_bytes < 128:
+        return raw[:max_bytes]
+    approx_marker = len(f"\n... [truncated {len(raw)} bytes] ...\n".encode("ascii"))
+    available = max(0, max_bytes - approx_marker)
+    head_len = available // 2
+    tail_len = available - head_len
+    omitted = len(raw) - head_len - tail_len
+    marker = f"\n... [truncated {omitted} bytes] ...\n".encode("ascii")
+    tail = raw[-tail_len:] if tail_len > 0 else b""
+    return raw[:head_len] + marker + tail
+
+
+def parse_adb_devices(output: str, serial: str) -> str:
+    """Extract the adb device state for serial from `adb devices -l` output."""
+    for line in output.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("List of devices"):
+            continue
+        parts = stripped.split()
+        if parts and parts[0] == serial:
+            return parts[1] if len(parts) > 1 else "unknown"
+    return "absent"
+
+
+def png_metadata(path: Path) -> dict:
+    """Summarize a PNG artifact without embedding raw image bytes in logs."""
+    raw = path.read_bytes()
+    info: dict = {
+        "file": path.name,
+        "size_bytes": len(raw),
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "is_png": raw.startswith(PNG_SIGNATURE),
+        "omitted_from_log": True,
+    }
+    if info["is_png"] and len(raw) >= 24 and raw[12:16] == b"IHDR":
+        width, height = struct.unpack(">II", raw[16:24])
+        info["width"] = width
+        info["height"] = height
+    return info
+
+
+def _run_probe(errors: dict, name: str, fn):
+    """Run one diagnostic probe independently so failures never suppress siblings."""
+    try:
+        return fn()
+    except Exception as exc:
+        errors[name] = f"{type(exc).__name__}: {exc}"
+        return None
+
+
+def _default_run_cmd(cmd: list[str], timeout: float = 15.0) -> tuple[int, str]:
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    combined = (proc.stdout or "") + (proc.stderr or "")
+    return proc.returncode, combined.strip()
+
+
+def collect_host_diagnostics(config: ProofConfig, run_cmd=_default_run_cmd) -> dict:
+    """Collect emulator, system-image, KVM, CPU, memory, and disk diagnostics safely."""
+    errors: dict[str, str] = {}
+    sdk = config.android_home
+    emulator_bin = str(sdk / "emulator" / "emulator") if sdk else "emulator"
+
+    def probe_emulator_version():
+        rc, out = run_cmd([emulator_bin, "-version"], timeout=15.0)
+        lines = out.splitlines()[:10]
+        return {"returncode": rc, "output": "\n".join(lines)}
+
+    def probe_accel_check():
+        if config.accel_check_path.is_file():
+            out = config.accel_check_path.read_text(encoding="utf-8", errors="replace").strip()
+            rc = None
+            if config.accel_rc_path.is_file():
+                rc_text = config.accel_rc_path.read_text(encoding="utf-8", errors="replace").strip()
+                if rc_text.lstrip("-").isdigit():
+                    rc = int(rc_text)
+            return {"returncode": rc, "output": out, "source": "preflight_file"}
+        rc, out = run_cmd([emulator_bin, "-accel-check"], timeout=15.0)
+        return {"returncode": rc, "output": out, "source": "live_probe"}
+
+    def probe_system_image():
+        info: dict = {"configured": config.system_image}
+        if sdk:
+            props_path = sdk.joinpath(*config.system_image.split(";"), "source.properties")
+            if props_path.is_file():
+                info["source_properties"] = props_path.read_text(encoding="utf-8", errors="replace").strip()
+            else:
+                info["source_properties_present"] = False
+        try:
+            rc, avds = run_cmd(["avdmanager", "list", "avd"], timeout=15.0)
+            info["avdmanager_list_rc"] = rc
+            info["avdmanager_list"] = avds[:4096]
+        except Exception as exc:
+            info["avdmanager_error"] = f"{type(exc).__name__}: {exc}"
+        return info
+
+    def probe_emulator_args():
+        if config.emulator_args_path.is_file():
+            return config.emulator_args_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        return None
+
+    def probe_cpu():
+        info: dict = {"logical_cpus": os.cpu_count()}
+        cpuinfo = config.proc_root / "cpuinfo"
+        if cpuinfo.is_file():
+            lines = cpuinfo.read_text(encoding="utf-8", errors="replace").splitlines()
+            models = [line.split(":", 1)[1].strip() for line in lines if line.startswith("model name")]
+            flags_lines = [line.split(":", 1)[1].strip().split() for line in lines if line.startswith("flags")]
+            if models:
+                info["model"] = models[0]
+            if flags_lines:
+                virt = [flag for flag in ("vmx", "svm", "hypervisor") if flag in flags_lines[0]]
+                info["virt_flags"] = virt
+        return info
+
+    def probe_memory():
+        meminfo = config.proc_root / "meminfo"
+        if not meminfo.is_file():
+            return None
+        wanted = ("MemTotal", "MemAvailable", "SwapTotal", "SwapFree")
+        parsed = {}
+        for line in meminfo.read_text(encoding="utf-8", errors="replace").splitlines():
+            key = line.split(":", 1)[0]
+            if key in wanted:
+                parsed[key] = line.split(":", 1)[1].strip()
+        return parsed
+
+    def probe_disk():
+        targets = [Path("/"), Path("/tmp")]
+        if sdk and sdk.exists():
+            targets.append(sdk)
+        usage = {}
+        for target in targets:
+            du = shutil.disk_usage(target)
+            usage[str(target)] = {
+                "total_bytes": du.total,
+                "used_bytes": du.used,
+                "free_bytes": du.free,
+            }
+        return usage
+
+    def probe_kvm():
+        kvm = config.kvm_path
+        if not kvm.exists():
+            return {"exists": False}
+        st = kvm.stat()
+        return {
+            "exists": True,
+            "mode": oct(stat_mod.S_IMODE(st.st_mode)),
+            "uid": st.st_uid,
+            "gid": st.st_gid,
+            "readable": os.access(kvm, os.R_OK),
+            "writable": os.access(kvm, os.W_OK),
+        }
+
+    diagnostics = {
+        "emulator_version": _run_probe(errors, "emulator_version", probe_emulator_version),
+        "accel_check": _run_probe(errors, "accel_check", probe_accel_check),
+        "system_image": _run_probe(errors, "system_image", probe_system_image),
+        "emulator_args": _run_probe(errors, "emulator_args", probe_emulator_args),
+        "cpu": _run_probe(errors, "cpu", probe_cpu),
+        "memory": _run_probe(errors, "memory", probe_memory),
+        "disk": _run_probe(errors, "disk", probe_disk),
+        "kvm": _run_probe(errors, "kvm", probe_kvm),
+        "errors": errors,
+    }
+    return diagnostics
+
+
+def _default_adb(serial: str, timeout: float, *args: str) -> bytes:
+    return subprocess.check_output(["adb", "-s", serial, *args], timeout=timeout, stderr=subprocess.STDOUT)
+
+
+def _default_adb_global(timeout: float, *args: str) -> bytes:
+    return subprocess.check_output(["adb", *args], timeout=timeout, stderr=subprocess.STDOUT)
+
+
+def poll_for_boot(
+    config: ProofConfig,
+    adb_device_fn,
+    adb_global_fn,
+    inspect_fn=inspect_process,
+    exit_code_fn=read_exit_code,
+    sleep_fn=time.sleep,
+    monotonic_fn=time.monotonic,
+) -> dict:
+    """Wait up to config.boot_timeout_seconds for emulator boot, classifying failures cleanly."""
+    deadline = monotonic_fn() + config.boot_timeout_seconds
+    saw_device_online = False
+    last_device_state = "unknown"
+    last_adb_devices = None
+    last_boot_prop: dict | None = None
+
+    def check_alive():
+        proc = inspect_fn(config.emulator_pid, config.proc_root)
+        if proc["state"] in ("zombie", "missing"):
+            exit_code = exit_code_fn(config.emulator_exit_path)
+            raise ProofError(
+                "emulator_process_crashed",
+                f"Emulator process {proc['pid']} entered state '{proc['state']}' (exit_code={exit_code})",
+            )
+        return proc
+
+    def query_devices():
+        nonlocal last_adb_devices, last_device_state
+        try:
+            raw = adb_global_fn("devices", "-l").decode(errors="replace").strip()
+            last_adb_devices = raw
+            last_device_state = parse_adb_devices(raw, config.serial)
+        except (subprocess.SubprocessError, OSError) as exc:
+            last_adb_devices = f"error: {exc}"
+            last_device_state = "adb_error"
+
+    while monotonic_fn() < deadline:
+        check_alive()
+        try:
+            prop_raw = adb_device_fn("shell", "getprop", "sys.boot_completed")
+            value = prop_raw.decode(errors="replace").strip()
+            last_boot_prop = {"ok": True, "value": value}
+            saw_device_online = True
+            last_device_state = "device"
+            if value == "1":
+                return {
+                    "booted": True,
+                    "device_state": last_device_state,
+                    "last_boot_prop": last_boot_prop,
+                }
+        except (subprocess.SubprocessError, OSError) as exc:
+            last_boot_prop = {"ok": False, "error": str(exc)}
+            query_devices()
+        sleep_fn(config.poll_interval_seconds)
+
+    check_alive()
+    query_devices()
+    if saw_device_online or last_device_state == "device":
+        raise ProofError(
+            "boot_timeout",
+            f"Emulator boot timed out after {config.boot_timeout_seconds:.0f}s "
+            f"(device_state={last_device_state}, last_boot_prop={last_boot_prop})",
+        )
+    raise ProofError(
+        "adb_failure",
+        f"ADB could not reach {config.serial} within {config.boot_timeout_seconds:.0f}s "
+        f"(device_state={last_device_state}, adb_devices={last_adb_devices})",
+    )
+
+
+def _priority_sort_key(path: Path) -> tuple[int, str]:
+    try:
+        return (PRIORITY_ORDER.index(path.name), path.name)
+    except ValueError:
+        return (len(PRIORITY_ORDER), path.name)
+
+
+def emit_log_evidence(
+    out_dir: Path,
+    max_bytes: int = DEFAULT_TRANSPORT_MAX_BYTES,
+    stream=None,
+) -> list[dict]:
+    """Emit non-screenshot evidence in priority order, skipping oversized files safely."""
+    target = stream if stream is not None else sys.stdout
+    emitted: list[dict] = []
+    if not out_dir.is_dir():
+        return emitted
+    candidates = [p for p in out_dir.iterdir() if p.is_file() and p.suffix.lower() != ".png"]
+    for path in sorted(candidates, key=_priority_sort_key):
         raw = path.read_bytes()
-        if len(raw) > 500000:
-            raise RuntimeError("Evidence exceeds log transport limit")
-        encoded = base64.b64encode(raw).decode()
-        print("DROIDLAB_FILE", path.name, hashlib.sha256(raw).hexdigest(), flush=True)
-        for offset in range(0,len(encoded),3000):
-            print("DROIDLAB_DATA", encoded[offset:offset+3000], flush=True)
-        print("DROIDLAB_END", flush=True)
+        digest = hashlib.sha256(raw).hexdigest()
+        if len(raw) > max_bytes:
+            print(
+                f"DROIDLAB_FILE_SKIPPED {path.name} size={len(raw)} sha256={digest} limit={max_bytes}",
+                file=target,
+                flush=True,
+            )
+            emitted.append({"file": path.name, "status": "skipped_oversized", "size_bytes": len(raw), "sha256": digest})
+            continue
+        encoded = base64.b64encode(raw).decode("ascii")
+        print(f"DROIDLAB_FILE {path.name} {digest}", file=target, flush=True)
+        for offset in range(0, len(encoded), 3000):
+            print(f"DROIDLAB_DATA {encoded[offset:offset + 3000]}", file=target, flush=True)
+        print("DROIDLAB_END", file=target, flush=True)
+        emitted.append({"file": path.name, "status": "emitted", "size_bytes": len(raw), "sha256": digest})
+    return emitted
+
+
+def _collect_adb_diagnostics(config: ProofConfig, adb_device_fn, adb_global_fn) -> dict:
+    """Capture ADB device listing and boot properties without raising."""
+    result: dict = {}
+    try:
+        raw_devices = adb_global_fn("devices", "-l").decode(errors="replace").strip()
+        result["devices_output"] = raw_devices
+        result["device_state"] = parse_adb_devices(raw_devices, config.serial)
+    except Exception as exc:
+        result["devices_error"] = f"{type(exc).__name__}: {exc}"
+        result["device_state"] = "adb_error"
+
+    props: dict = {}
+    for prop in ("sys.boot_completed", "dev.bootcomplete", "init.svc.bootanim"):
+        try:
+            props[prop] = adb_device_fn("shell", "getprop", prop).decode(errors="replace").strip()
+        except Exception as exc:
+            props[prop] = f"error: {exc}"
+    result["boot_properties"] = props
+    return result
+
+
+def run_proof(
+    config: ProofConfig,
+    adb_device_fn=None,
+    adb_global_fn=None,
+    run_cmd=_default_run_cmd,
+    inspect_fn=inspect_process,
+    exit_code_fn=read_exit_code,
+    sleep_fn=time.sleep,
+    monotonic_fn=time.monotonic,
+    stream=None,
+) -> tuple[int, dict]:
+    """Execute the proof journey and guarantee bounded diagnostic reporting."""
+    start = monotonic_fn()
+    config.out_dir.mkdir(parents=True, exist_ok=True)
+    dev_adb = adb_device_fn or (lambda *a: _default_adb(config.serial, config.adb_timeout_seconds, *a))
+    glob_adb = adb_global_fn or (lambda *a: _default_adb_global(config.adb_timeout_seconds, *a))
+
+    events: list[dict] = []
+    diagnostic_errors: dict[str, str] = {}
+    report: dict = {
+        "schema_version": 1,
+        "execution_id": config.execution_id,
+        "project_id": "standalone-journey-fixture",
+        "source_revision": config.source_revision,
+        "backend": "github-actions",
+        "device": {"serial": config.serial, "api": 35},
+        "boot_timeout_seconds": config.boot_timeout_seconds,
+        "events": events,
+        "status": "running",
+        "limitations": ["Automated CI only", "Screenshots omitted from public workflow logs"],
+        "diagnostic_errors": diagnostic_errors,
+    }
+
+    def hierarchy() -> bytes:
+        dev_adb("shell", "uiautomator", "dump", "/sdcard/window.xml")
+        return dev_adb("exec-out", "cat", "/sdcard/window.xml")
+
+    def tap(text: str) -> None:
+        root = ET.fromstring(hierarchy())
+        node = next(
+            (n for n in root.iter("node") if text in (n.get("text"), n.get("content-desc"))),
+            None,
+        )
+        if node is None:
+            raise ProofError("application_failure", f"UI node not found: {text}")
+        coords = re.findall(r"\d+", node.get("bounds") or "")
+        if len(coords) != 4:
+            raise ProofError("application_failure", f"Invalid bounds for UI node {text}: {node.get('bounds')}")
+        x1, y1, x2, y2 = map(int, coords)
+        dev_adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+
+    def assertion(text: str) -> bytes:
+        deadline = monotonic_fn() + 20.0
+        while monotonic_fn() < deadline:
+            xml = hierarchy()
+            if any(n.get("text") == text for n in ET.fromstring(xml).iter("node")):
+                events.append({"assertion": text, "passed": True})
+                return xml
+            sleep_fn(min(1.0, config.poll_interval_seconds))
+        raise ProofError("application_failure", f"UI assertion failed: {text}")
+
+    exit_status = 0
+    try:
+        report["boot"] = poll_for_boot(
+            config,
+            adb_device_fn=dev_adb,
+            adb_global_fn=glob_adb,
+            inspect_fn=inspect_fn,
+            exit_code_fn=exit_code_fn,
+            sleep_fn=sleep_fn,
+            monotonic_fn=monotonic_fn,
+        )
+        try:
+            dev_adb("shell", "input", "keyevent", "82")
+            install_out = dev_adb("install", str(config.apk_path)).decode(errors="replace")
+            report["install"] = install_out
+            if "Failure" in install_out:
+                raise ProofError("application_failure", f"APK install failed: {install_out.strip()}")
+            resolved = dev_adb(
+                "shell", "cmd", "package", "resolve-activity", "--brief", config.package
+            ).decode(errors="replace").strip().splitlines()
+            if not resolved:
+                raise ProofError("application_failure", f"Unable to resolve launcher activity for {config.package}")
+            activity = resolved[-1]
+            report["launch"] = dev_adb("shell", "am", "start", "-W", "-n", activity).decode(errors="replace")
+            report["pid"] = dev_adb("shell", "pidof", config.package).decode(errors="replace").strip()
+            if not report["pid"]:
+                raise ProofError("application_failure", "App process absent")
+            config.out_dir.joinpath("before.xml").write_bytes(assertion("DroidLab welcome"))
+            config.out_dir.joinpath("before.png").write_bytes(dev_adb("exec-out", "screencap", "-p"))
+            tap("Name")
+            dev_adb("shell", "input", "text", "Ada")
+            dev_adb("shell", "input", "keyevent", "4")
+            tap("Continue")
+            assertion("Hello Ada")
+            tap("Confirm")
+            config.out_dir.joinpath("after.xml").write_bytes(assertion("Journey complete"))
+            config.out_dir.joinpath("after.png").write_bytes(dev_adb("exec-out", "screencap", "-p"))
+            report["status"] = "passed"
+        except ProofError:
+            raise
+        except (subprocess.SubprocessError, OSError) as exc:
+            proc_now = inspect_fn(config.emulator_pid, config.proc_root)
+            if proc_now["state"] in ("zombie", "missing"):
+                code = exit_code_fn(config.emulator_exit_path, wait_seconds=0.1)
+                raise ProofError(
+                    "emulator_process_crashed",
+                    f"Emulator died during app journey (state={proc_now['state']}, exit_code={code}): {exc}",
+                ) from exc
+            raise ProofError("adb_failure", f"ADB failed during app journey: {exc}") from exc
+    except ProofError as exc:
+        exit_status = 1
+        report["status"] = "failed"
+        report["failure"] = {"category": exc.category, "type": type(exc).__name__, "message": str(exc)}
+    except Exception as exc:
+        exit_status = 1
+        report["status"] = "failed"
+        report["failure"] = {"category": "unexpected_error", "type": type(exc).__name__, "message": str(exc)}
+    finally:
+        # Collect each diagnostic independently before process cleanup occurs.
+        try:
+            proc_info = inspect_fn(config.emulator_pid, config.proc_root)
+            wait_s = 0.5 if proc_info["state"] in ("zombie", "missing") else 0.0
+            proc_info["exit_code"] = exit_code_fn(config.emulator_exit_path, wait_seconds=wait_s)
+            report["emulator_process"] = proc_info
+        except Exception as exc:
+            diagnostic_errors["emulator_process"] = f"{type(exc).__name__}: {exc}"
+
+        try:
+            report["adb_diagnostics"] = _collect_adb_diagnostics(config, dev_adb, glob_adb)
+        except Exception as exc:
+            diagnostic_errors["adb_diagnostics"] = f"{type(exc).__name__}: {exc}"
+
+        try:
+            host_diag = collect_host_diagnostics(config, run_cmd=run_cmd)
+            config.out_dir.joinpath("host_diagnostics.json").write_text(json.dumps(host_diag, indent=2), encoding="utf-8")
+            report["host_diagnostics_summary"] = {
+                "emulator_args": host_diag.get("emulator_args"),
+                "accel_check": host_diag.get("accel_check"),
+                "kvm": host_diag.get("kvm"),
+                "probe_errors": host_diag.get("errors"),
+            }
+        except Exception as exc:
+            diagnostic_errors["host_diagnostics"] = f"{type(exc).__name__}: {exc}"
+
+        try:
+            if config.emulator_log_path.is_file():
+                bounded = read_bounded_log(config.emulator_log_path, max_bytes=config.emulator_log_max_bytes)
+                config.out_dir.joinpath("emulator.txt").write_bytes(bounded)
+            else:
+                diagnostic_errors["emulator_log"] = f"missing: {config.emulator_log_path}"
+        except Exception as exc:
+            diagnostic_errors["emulator_log"] = f"{type(exc).__name__}: {exc}"
+
+        try:
+            logcat_bytes = dev_adb("logcat", "-d", "-t", "150")[: config.logcat_max_bytes]
+            config.out_dir.joinpath("logcat.txt").write_bytes(logcat_bytes)
+        except Exception as exc:
+            diagnostic_errors["logcat"] = f"{type(exc).__name__}: {exc}"
+
+        try:
+            screenshots = {}
+            for png_path in sorted(config.out_dir.glob("*.png")):
+                screenshots[png_path.name] = png_metadata(png_path)
+            report["screenshots"] = screenshots
+        except Exception as exc:
+            diagnostic_errors["screenshots"] = f"{type(exc).__name__}: {exc}"
+
+        report["duration_seconds"] = monotonic_fn() - start
+        try:
+            config.out_dir.joinpath("report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+        except Exception as exc:
+            diagnostic_errors["report_write"] = f"{type(exc).__name__}: {exc}"
+
+        try:
+            emit_log_evidence(config.out_dir, max_bytes=config.transport_max_bytes, stream=stream)
+        except Exception as exc:
+            print(f"DROIDLAB_TRANSPORT_ERROR {type(exc).__name__}: {exc}", file=stream or sys.stdout, flush=True)
+
+    return exit_status, report
+
+
+def main() -> int:
+    """CLI entrypoint for CI execution."""
+    config = ProofConfig.from_env()
+    status, report = run_proof(config)
+    if status != 0:
+        failure = report.get("failure") or {}
+        print(
+            f"{failure.get('type', 'ProofError')} [{failure.get('category', 'unknown')}]: "
+            f"{failure.get('message', 'proof failed')}",
+            file=sys.stderr,
+        )
+    return status
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

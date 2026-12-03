@@ -1,0 +1,3 @@
+proof	Build and execute standalone journey	2026-12-03T06:36:35.2716203Z KVM (version 12) is installed and usable.
+proof	Build and execute standalone journey	2026-12-03T06:42:11.9364770Z RuntimeError: Emulator boot timeout
+proof	Build and execute standalone journey	2026-12-03T06:42:11.9521781Z ##[error]Process completed with exit code 1.
