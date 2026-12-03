@@ -40,6 +40,8 @@ Standard hosted runners for public repositories have free compute. GitHub Free l
 
 Live backend selection requires measured results. If the remote host is unavailable and neither local option meets the budget, ship only independently verified batch capabilities pending another live trial.
 
-## Phase 1 follow-up
+## Phase 1 & Phase 3A follow-up
 
-A host-side read-only KVM ioctl returned API version 12 on 2 December 2026, confirming user access to the KVM API outside the sandbox. This does not measure guest boot, graphics, streaming or latency. The 720p, 24 FPS, p95 200 ms and incremental 500 MiB targets remain open. The next trial needs an authorized KVM execution host and Android image. Heavyweight laptop installation requires explicit approval.
+- **Phase 1 follow-up (2 December 2026)**: A host-side read-only KVM ioctl returned API version 12, confirming user access to `/dev/kvm` outside restricted sandboxes.
+- **Phase 3A revalidation (3 December 2026)**: Revalidated HP 15-bs0xx (`i5-7200U`, `Intel HD Graphics 620` Mesa `25.2.8` + VA-API `iHD`/`i965`, `3828 MiB` RAM with `1422 MiB` available and `775.8 MiB` active in `/dev/zram0`, `ST1000LM035` rotating HDD with `40 GiB` free on `/`, Zorin OS 18.1 `Linux 7.0.0-42-generic` XFCE X11). Confirmed signed in-tree `binder_linux.ko.zst` and `CONFIG_ANDROID_BINDERFS=m` on Zorin, `scrcpy 5.0.1` via `/snap/bin/scrcpy`, `adb 37.0.1`, and `901 MiB` SDK missing `emulator/` and `system-images/`.
+- **Decision**: Remote free KVM remains blocked by credit-card requirements across providers; Standalone CLI Emulator poses severe RAM/HDD-swap thrashing risk on `3.74 GiB` RAM. **Local Waydroid (Vanilla `x86_64`) + `scrcpy`** is recommended as the primary Phase 3B live trial candidate (minimal CLI Emulator as fallback). See `PHASE3_FEASIBILITY.md` for full Phase 3A findings, measurement design, and the proposed Phase 3B trial awaiting authorization.

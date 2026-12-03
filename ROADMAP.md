@@ -16,7 +16,7 @@ Phase 0 received conditional approval. Live qualification remains open under the
 |---|---|
 | 1 · Universal Core | **Completed.** Validated local import, read-only inspection, SQLite state, and schema contracts. |
 | 2 · CI Batch Execution | **Accepted (synthetic-fixture batch scope).** Real standalone Android journey (Run 5 `47064358050`), native Gradle build & run (Run 7 `47074830202`), and independent prebuilt APK run (Run 8 `47077592082`) passed on `ubuntu-24.04` API 35 `x86_64`. Evidence transport amended to bounded synthetic-fixture retrieval + local ZIP export (`phase2-eighth-bundle.zip`); GitHub Actions artifact uploads remain disabled pending billing/security verification. |
-| 3 · Interactive | **Pending authorization & Phase 0 live feasibility qualification (`FEASIBILITY.md`).** Requires passing live trial with measured latency (`<= 200 ms` p95 at 720p/24 FPS), client RSS (`< 500 MiB`), and disconnect recovery. |
+| 3 · Interactive | **Phase 3A feasibility review complete; live trial awaiting authorization (`PHASE3_FEASIBILITY.md`, `FEASIBILITY.md`).** Primary trial candidate: Local Waydroid (Vanilla `x86_64`) + `scrcpy`; fallback: minimal CLI Emulator KVM. Requires passing live trial (`<= 200 ms` p95 at 720p/24 FPS, `< 500 MiB` incremental target check / zero sustained swap-in, and disconnect recovery). |
 | 4 · Studio | Planned (pending Phase 3): Reproducible journeys, baseline comparison and measured findings across profiles |
 | 5 · Frameworks | Planned: Build and launch a representative project per supported adapter |
 | 6 · Dashboard | Planned: Complete multi-project build, inspect, compare and performance workflows through the UI |
