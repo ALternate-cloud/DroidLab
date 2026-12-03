@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "execution_id": "4f5ce400-1991-4da4-9a2a-f11c4fa82a98",
+  "project_id": "gradle-hello",
+  "expected_source_revision": "680971a3351c87946e8ce332f7674cd767d6d1cb",
+  "expected_workflow_revision": "680971a3351c87946e8ce332f7674cd767d6d1cb",
+  "workflow_revision": "680971a3351c87946e8ce332f7674cd767d6d1cb",
+  "actual_source_revision": "680971a3351c87946e8ce332f7674cd767d6d1cb",
+  "source_revision": "680971a3351c87946e8ce332f7674cd767d6d1cb",
+  "operation": "run",
+  "backend": "github-actions",
+  "device": {
+    "serial": "emulator-5554",
+    "api": 35,
+    "abi": "x86_64",
+    "profile": "default"
+  },
+  "events": [
+    {
+      "timestamp": "2026-12-03T09:06:00.803665Z",
+      "stage": "workflow_verify",
+      "passed": true,
+      "assertion": "verified 680971a3351c87946e8ce332f7674cd767d6d1cb"
+    },
+    {
+      "timestamp": "2026-12-03T09:06:00.805370Z",
+      "stage": "checkout_verify",
+      "passed": true,
+      "assertion": "verified 680971a3351c87946e8ce332f7674cd767d6d1cb"
+    },
+    {
+      "timestamp": "2026-12-03T09:07:00.619347Z",
+      "stage": "gradle_build",
+      "passed": true,
+      "assertion": "built a73548e70b632e185fe1b1268ea7e404bc139a782d59296ed24fe2f55d08a137"
+    },
+    {
+      "timestamp": "2026-12-03T09:08:39.724235Z",
+      "stage": "boot",
+      "passed": true,
+      "assertion": "sys.boot_completed=1"
+    }
+  ],
+  "status": "failed",
+  "build": {
+    "status": "succeeded",
+    "variant": "debug",
+    "module": ":app",
+    "log_ref": "build.txt"
+  },
+  "teardown": {
+    "attempted": true,
+    "succeeded": true,
+    "errors": []
+  },
+  "limitations": [
+    "Automated CI only",
+    "Bounded log transport; no GitHub Actions artifact uploads"
+  ],
+  "apk": {
+    "sha256": "a73548e70b632e185fe1b1268ea7e404bc139a782d59296ed24fe2f55d08a137",
+    "size_bytes": 8740,
+    "package": "org.droidlab.gradlehello",
+    "launch_activity": "org.droidlab.gradlehello.MainActivity"
+  },
+  "preflight": {
+    "passed": true,
+    "failed_checks": [],
+    "checks": {
+      "sdk_paths": {
+        "ok": true,
+        "detail": "All SDK directories present"
+      },
+      "executables": {
+        "ok": true,
+        "detail": "All required executables found"
+      },
+      "native_libraries": {
+        "ok": true,
+        "missing_libraries": [],
+        "emulator_version_rc": 0,
+        "detail": "Native libraries and emulator -version verified"
+      },
+      "avd_visibility": {
+        "ok": true,
+        "avd_home": "/tmp/proof/avd",
+        "ini_exists": true,
+        "avd_dir_exists": true,
+        "listed_avds": [
+          "proof"
+        ],
+        "detail": "AVD 'proof' visible in /tmp/proof/avd"
+      },
+      "system_image": {
+        "ok": true,
+        "configured": "system-images;android-35;google_apis;x86_64",
+        "detail": "System image source.properties verified"
+      },
+      "kvm": {
+        "ok": true,
+        "detail": "KVM device R/W and -accel-check succeeded"
+      },
+      "resources": {
+        "ok": true,
+        "mem_available_kb": 15297276,
+        "tmp_free_bytes": 85747355648,
+        "sdk_free_bytes": 85747355648,
+        "detail": "Memory and disk thresholds satisfied"
+      },
+      "adb_server": {
+        "ok": true,
+        "detail": "List of devices attached"
+      }
+    }
+  },
+  "boot": {
+    "booted": true,
+    "device_state": "device",
+    "last_boot_prop": {
+      "ok": true,
+      "value": "1"
+    }
+  },
+  "failure": {
+    "category": "ui_assertion_failed",
+    "type": "LabError",
+    "message": "Ambiguous UI match (2 nodes) for Selector(text='Gradle Hello', enabled=True)"
+  },
+  "emulator_process": {
+    "pid": 3279,
+    "state": "terminated",
+    "exit_code": 0
+  },
+  "duration_seconds": 173.95615460199997
+}

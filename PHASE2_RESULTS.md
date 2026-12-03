@@ -180,3 +180,41 @@ An independent review of `46ae6174d278a72d2a8f5978a35af5f7962aea14` identified i
 
 - **Regression validation**: `/tmp/droidlab-tests/bin/python -m unittest discover -v` passed **77 tests, 0 failed, 0 skipped**.
 - **No Run 6 was dispatched.** Hosted Gradle build+run and hosted independent `synthetic-apk` execution await explicit authorization.
+
+## Run 6: Hosted CLI-dispatched `gradle-hello` execution (2026-12-03)
+
+- **Workflow**: `droidlab-execute.yml` (`DroidLab execution backend`)
+- **Workflow run URL**: `https://github.com/ALternate-cloud/DroidLab/actions/runs/47072648452` (`workflow_run_id`: `47072648452`)
+- **Dispatch method**: DroidLab CLI (`python3 -m droidlab ... run ... --backend github-actions --project-source gradle-hello --repository https://github.com/ALternate-cloud/DroidLab --revision 680971a3351c87946e8ce332f7674cd767d6d1cb --module :app --variant debug --device-api 35 --device-abi x86_64 --device-profile default --evidence-transport synthetic_fixture_log --authorize`)
+- **Execution ID**: `4f5ce400-1991-4da4-9a2a-f11c4fa82a98`
+- **Source & workflow commit SHA**: `680971a3351c87946e8ce332f7674cd767d6d1cb`
+- **Runner / duration / conclusion**: `ubuntu-24.04` (`4` logical CPUs, `~15.6 GiB` RAM, KVM usable), `173.96s` (`2m 59s` job wall clock), **`failure`** (exit code `1`)
+
+### Stage-by-stage observed results
+
+| Stage | Result |
+|---|---|
+| Local preflight regression suite | **78 passed, 0 failed, 0 skipped** |
+| Pre-dispatch branch & workflow checks | Passed (`ALternate-cloud/DroidLab` public, `droidlab-execute.yml` active, remote `main` verified at `680971a3351c87946e8ce332f7674cd767d6d1cb`, exact run-title correlation succeeded) |
+| Workflow & checkout revision checks | Passed (`workflow_revision` and `actual_source_revision` verified as `680971a3351c87946e8ce332f7674cd767d6d1cb`) |
+| Android SDK & genuine Gradle 8.9 build (`:app:assembleDebug`) | **Passed** (`Gradle 8.9` downloaded, `BUILD SUCCESSFUL in 59s`, `31 actionable tasks: 31 executed`) |
+| Built APK metadata | `org.droidlab.gradlehello` / `org.droidlab.gradlehello.MainActivity`, `8740` bytes, SHA-256 `a73548e70b632e185fe1b1268ea7e404bc139a782d59296ed24fe2f55d08a137` |
+| Emulator readiness preflight | Passed all 8 checks (`sdk_paths`, `executables`, `native_libraries` via `libpulse0` + `ldd`, `avd_visibility`, `system_image`, `kvm`, `resources`, `adb_server`) |
+| Android 35 `x86_64` boot | **Passed** (`emulator` `37.3.10.0`, `sys.boot_completed=1`, ADB state `device`) |
+| APK install, launch & foreground verification | **Passed** (screen and `before.xml` show `org.droidlab.gradlehello` foreground with ActionBar + content `TextView`) |
+| Screenshot & UI hierarchy capture | **Passed** (`before.png` and `before.xml` retrieved via `droidlab evidence`) |
+| UI assertion (`Selector(text='Gradle Hello', enabled=True)`) | **Failed (`ui_assertion_failed`)**: `Ambiguous UI match (2 nodes) for Selector(text='Gradle Hello', enabled=True)` |
+| `logcat.txt` capture on UI failure | **Not captured** (`apk_runner.py` currently captures `logcat.txt` after the `steps` loop in `try:` rather than inside `finally:` prior to `force-stop`, so `logcat` remained `null` in the manifest) |
+| Emulator & app teardown | **Succeeded cleanly** (`emulator_process` pid `3279` terminated with `exit_code: 0`, `teardown.succeeded: true`) |
+| Workflow log transport | Bounded log (`113,361` bytes, `truncated: false`); emitted `report.json`, `host_diagnostics.json`, `preflight.json`, `emulator.txt`, `before.xml`, `build.txt`, `before.png`; **zero artifact uploads**; no credentials exposed |
+
+### Root cause of Run 6 UI assertion failure & evidence retrieval gaps
+
+1. **Two matching `TextView` nodes in `before.xml`**: `fixtures/native/gradle-hello/app/src/main/AndroidManifest.xml` sets `android:label="Gradle Hello"` (rendering an ActionBar title `TextView` in `android:id/action_bar` at `[16,38][126,66]`) and `MainActivity.java` sets `TextView.setText("Gradle Hello")` (rendering a body `TextView` in `android:id/content` at `[0,0][320,640]`). Passing `{"text": "Gradle Hello"}` in `tools/cloud_execute.py` triggered DroidLab's strict ambiguity check (`2` matching nodes).
+2. **`logcat.txt` ordering bug in `droidlab/apk_runner.py`**: `adb logcat -d -t 150` ran after `steps` succeeded instead of inside `finally` before cleanup, omitting `logcat.txt` when UI assertions failed. (Neither code defect was patched after Run 6 because Run 6 was the final authorized workflow execution in this authorization.)
+
+### Screenshot verification
+
+- **`docs/evidence/phase2-sixth-before.png`**: `5786` bytes, valid 8-bit RGBA `320x640` PNG (`5` chunks, `819840` decoded bytes), SHA-256 `fd6bd13b3c05337ad236d1580ed646adacc158566b9ac07c0790d0acb74433e0`. Visually inspected: dark top ActionBar reading `Gradle Hello` and white content area reading `Gradle Hello` (top-left).
+
+Preserved Run 6 evidence: `docs/evidence/phase2-sixth-report.json`, `docs/evidence/phase2-sixth-host-diagnostics.json`, `docs/evidence/phase2-sixth-preflight.json`, `docs/evidence/phase2-sixth-emulator.txt`, `docs/evidence/phase2-sixth-before.xml`, `docs/evidence/phase2-sixth-build.txt`, `docs/evidence/phase2-sixth-before.png`. No seventh run was dispatched. Phase 2 remains open pending fixes for the `gradle-hello` assertion disambiguation + `logcat` capture on failure, hosted `synthetic-apk` validation, and downloadable artifact retrieval.
