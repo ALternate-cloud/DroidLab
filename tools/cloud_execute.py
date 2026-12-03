@@ -40,6 +40,7 @@ class ExecuteRequest:
     project_source: str
     expected_source_revision: str
     workflow_revision: str
+    expected_workflow_revision: str = ""
     gradle_module: str = ":app"
     build_variant: str = "debug"
     device_profile: str = "default"
@@ -65,6 +66,9 @@ class ExecuteRequest:
         if not _SHA_RE.fullmatch(expected_rev):
             raise LabError("invalid_revision", f"Invalid expected_source_revision: {expected_rev!r}")
         wf_rev = os.environ.get("DROIDLAB_WORKFLOW_REVISION", os.environ.get("GITHUB_SHA", "")).strip() or "unknown"
+        expected_wf_rev = os.environ.get("DROIDLAB_EXPECTED_WORKFLOW_REVISION", "").strip() or expected_rev
+        if not _SHA_RE.fullmatch(expected_wf_rev):
+            raise LabError("invalid_revision", f"Invalid expected_workflow_revision: {expected_wf_rev!r}")
         module = os.environ.get("DROIDLAB_GRADLE_MODULE", ":app").strip() or ":app"
         if not _MODULE_RE.fullmatch(module):
             raise LabError("invalid_request", f"Invalid gradle_module: {module!r}")
@@ -93,6 +97,7 @@ class ExecuteRequest:
             project_source=src,
             expected_source_revision=expected_rev.lower(),
             workflow_revision=wf_rev.lower(),
+            expected_workflow_revision=expected_wf_rev.lower(),
             gradle_module=module,
             build_variant=variant,
             device_profile=profile,
@@ -162,6 +167,27 @@ def _compile_journey_fixture(work_dir: Path, sdk: Path) -> dict:
     }
 
 
+def _ensure_android_sdk_build_tools(sdk: Path | None, *, auto_install: bool = False) -> None:
+    """Verify Android SDK platform 35 and build-tools 35.0.0 exist before compilation."""
+    if sdk is None or not sdk.is_dir():
+        raise LabError("missing_sdk_tool", f"ANDROID_HOME is missing or not a directory: {sdk}")
+    required = (
+        sdk / "platforms" / "android-35" / "android.jar",
+        sdk / "build-tools" / "35.0.0" / "aapt2",
+        sdk / "build-tools" / "35.0.0" / "d8",
+        sdk / "build-tools" / "35.0.0" / "apksigner",
+    )
+    missing = [str(p) for p in required if not p.is_file()]
+    if missing and auto_install:
+        sdkmanager = sdk / "cmdline-tools" / "latest" / "bin" / "sdkmanager"
+        cmd = str(sdkmanager) if sdkmanager.is_file() else shutil.which("sdkmanager")
+        if cmd:
+            subprocess.run([cmd, "platforms;android-35", "build-tools;35.0.0"], check=True, stdout=subprocess.DEVNULL)
+            missing = [str(p) for p in required if not p.is_file()]
+    if missing:
+        raise LabError("missing_sdk_tool", f"Required Android SDK components missing before build: {missing}")
+
+
 def _prepare_hosted_emulator(work_dir: Path, sdk: Path) -> Path:
     """Install libpulse0, verify QEMU shared libraries, create AVD in /tmp/proof/avd, and start adb."""
     avd_home = work_dir / "avd"
@@ -223,11 +249,13 @@ def execute_request(
     req.out_dir.mkdir(parents=True, exist_ok=True)
     work_dir.mkdir(parents=True, exist_ok=True)
     events: list[dict] = []
+    expected_wf_rev = (req.expected_workflow_revision or req.expected_source_revision).lower()
     report: dict = {
         "schema_version": 1,
         "execution_id": req.execution_id,
         "project_id": req.project_source,
         "expected_source_revision": req.expected_source_revision,
+        "expected_workflow_revision": expected_wf_rev,
         "workflow_revision": req.workflow_revision,
         "actual_source_revision": None,
         "source_revision": req.expected_source_revision,
@@ -251,6 +279,13 @@ def execute_request(
     exit_status = 0
 
     try:
+        if not _SHA_RE.fullmatch(req.workflow_revision) or req.workflow_revision.lower() != expected_wf_rev:
+            raise LabError(
+                "revision_mismatch",
+                f"Workflow revision mismatch: expected {expected_wf_rev}, got {req.workflow_revision}",
+            )
+        events.append({"timestamp": utc_now_iso(), "stage": "workflow_verify", "passed": True, "assertion": f"verified {req.workflow_revision}"})
+
         actual_rev = verify_revision_fn(repo_root, req.expected_source_revision)
         report["actual_source_revision"] = actual_rev
         report["source_revision"] = actual_rev
@@ -258,8 +293,10 @@ def execute_request(
 
         sdk_raw = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
         sdk = Path(sdk_raw) if sdk_raw else None
+        auto_install_sdk = os.environ.get("GITHUB_ACTIONS") == "true"
 
         if req.project_source == "gradle-hello":
+            _ensure_android_sdk_build_tools(sdk, auto_install=auto_install_sdk)
             gradle_dir = repo_root / "fixtures" / "native" / "gradle-hello"
             build_res = run_gradle_build(gradle_dir, module=req.gradle_module, variant=req.build_variant)
             req.out_dir.joinpath("build.txt").write_text(build_res["build_log"][-65536:], encoding="utf-8")
@@ -275,8 +312,7 @@ def execute_request(
             report["apk"] = {k: v for k, v in apk_meta.items() if k != "apk_path"}
             events.append({"timestamp": utc_now_iso(), "stage": "gradle_build", "passed": True, "assertion": f"built {primary['sha256']}"})
         elif req.project_source == "journey-fixture":
-            if sdk is None:
-                raise LabError("missing_sdk_tool", "ANDROID_HOME is required to build journey-fixture.")
+            _ensure_android_sdk_build_tools(sdk, auto_install=auto_install_sdk)
             apk_meta = _compile_journey_fixture(work_dir, sdk)
             report["build"] = {"status": "succeeded", "variant": "debug", "module": ":", "log_ref": None}
             report["apk"] = {k: v for k, v in apk_meta.items() if k != "apk_path"}
@@ -333,10 +369,13 @@ def execute_request(
             execution_id=req.execution_id,
             source_revision=actual_rev,
         )
-        preflight_rc, preflight_res = pj.run_preflight_mode(cfg)
-        if preflight_rc != 0:
-            report["preflight"] = preflight_res.get("preflight")
-            raise LabError("preflight_failed", f"Preflight failed: {preflight_res.get('failure')}")
+        host_diag = pj.collect_host_diagnostics(cfg)
+        req.out_dir.joinpath("host_diagnostics.json").write_text(json.dumps(host_diag, indent=2), encoding="utf-8")
+        preflight = pj.run_preflight(cfg, host_diag=host_diag)
+        work_dir.joinpath("preflight.json").write_text(json.dumps(preflight, indent=2), encoding="utf-8")
+        report["preflight"] = preflight
+        if not preflight["passed"]:
+            raise LabError("preflight_failed", f"Preflight checks failed: {preflight['failed_checks']}")
 
         log_fh = emulator_log_path.open("wb")
         try:

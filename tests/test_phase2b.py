@@ -163,6 +163,8 @@ class Phase2BTests(unittest.TestCase):
                 return 0, json.dumps({"nameWithOwner": "ALternate-cloud/DroidLab", "isPrivate": False, "viewerPermission": "ADMIN"}), "", False
             if cmd[:3] == ["gh", "workflow", "list"]:
                 return 0, json.dumps([{"name": "DroidLab execution backend", "path": ".github/workflows/droidlab-execute.yml", "state": "active"}]), "", False
+            if cmd[:2] == ["gh", "api"]:
+                return 0, json.dumps({"object": {"sha": self.rev}}), "", False
             if cmd[:3] == ["gh", "workflow", "run"]:
                 for idx, arg in enumerate(cmd):
                     if arg == "-f" and cmd[idx + 1].startswith("execution_id="):
@@ -171,8 +173,8 @@ class Phase2BTests(unittest.TestCase):
             if cmd[:3] == ["gh", "run", "list"]:
                 eid = captured_exec_id["id"]
                 return 0, json.dumps([
-                    {"databaseId": 999000, "displayTitle": "DroidLab unrelated", "headSha": self.rev, "status": "completed", "conclusion": "success", "url": "https://example/999000"},
-                    {"databaseId": 999001, "displayTitle": f"DroidLab {eid} · run · journey-fixture", "headSha": self.rev, "status": "queued", "conclusion": "", "url": "https://example/999001"},
+                    {"databaseId": 999000, "displayTitle": "DroidLab unrelated", "workflowName": "DroidLab execution backend", "headSha": self.rev, "status": "completed", "conclusion": "success", "url": "https://github.com/ALternate-cloud/DroidLab/actions/runs/999000"},
+                    {"databaseId": 999001, "displayTitle": f"DroidLab {eid} · run · journey-fixture", "workflowName": "DroidLab execution backend", "headSha": self.rev, "status": "queued", "conclusion": "", "url": "https://github.com/ALternate-cloud/DroidLab/actions/runs/999001"},
                 ]), "", False
             if cmd[:3] == ["gh", "run", "view"] and "--log" in cmd:
                 report_bytes = json.dumps(
@@ -180,6 +182,7 @@ class Phase2BTests(unittest.TestCase):
                         "schema_version": 1,
                         "execution_id": captured_exec_id["id"],
                         "project_id": "journey-fixture",
+                        "workflow_revision": self.rev,
                         "actual_source_revision": self.rev,
                         "source_revision": self.rev,
                         "device": {"serial": "emulator-5554", "api": 35},
@@ -204,9 +207,10 @@ class Phase2BTests(unittest.TestCase):
                 return 0, json.dumps({
                     "databaseId": 999001,
                     "displayTitle": f"DroidLab {eid} · run · journey-fixture",
+                    "workflowName": "DroidLab execution backend",
                     "status": st,
                     "conclusion": "success" if st == "completed" else "",
-                    "url": "https://example/999001",
+                    "url": "https://github.com/ALternate-cloud/DroidLab/actions/runs/999001",
                     "headSha": self.rev,
                 }), "", False
             return 1, "", "unexpected command", False

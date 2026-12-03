@@ -488,9 +488,10 @@ def run_preflight(
 
     qemu_deps = diag.get("qemu_dependencies") or {}
     missing_libs = qemu_deps.get("missing_libraries") or []
+    ldd_sample = qemu_deps.get("ldd_sample") or ""
     emu_ver = diag.get("emulator_version") or {}
     ver_rc = emu_ver.get("returncode")
-    lib_ok = (not missing_libs) and (ver_rc == 0) and bool(qemu_deps.get("qemu_binary"))
+    lib_ok = (not missing_libs) and ("=>" in ldd_sample) and (ver_rc == 0) and bool(qemu_deps.get("qemu_binary"))
     checks["native_libraries"] = {
         "ok": lib_ok,
         "missing_libraries": missing_libs,
@@ -531,7 +532,15 @@ def run_preflight(
 
     kvm = diag.get("kvm") or {}
     accel = diag.get("accel_check") or {}
-    kvm_ok = bool(kvm.get("exists") and kvm.get("readable") and kvm.get("writable") and accel.get("returncode") == 0)
+    accel_out = (accel.get("output") or "").lower()
+    accel_text_ok = ("kvm" in accel_out) and ("not" not in accel_out) and ("unavailable" not in accel_out)
+    kvm_ok = bool(
+        kvm.get("exists")
+        and kvm.get("readable")
+        and kvm.get("writable")
+        and accel.get("returncode") == 0
+        and accel_text_ok
+    )
     checks["kvm"] = {
         "ok": kvm_ok,
         "detail": "KVM device R/W and -accel-check succeeded"

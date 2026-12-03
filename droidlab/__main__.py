@@ -107,9 +107,23 @@ def _submit_operation(con, args, operation: str) -> dict:
         }
 
     backend = negotiate_backend(args.backend, request)
-    record = backend.submit(request)
+    persisted = {"saved": False}
+
+    def persist_pending(pending_rec: dict) -> None:
+        if "gradle_plan" in request:
+            pending_rec["gradle_plan"] = request["gradle_plan"]
+        save_execution(con, pending_rec)
+        persisted["saved"] = True
+
+    try:
+        record = backend.submit(request, on_dispatched=persist_pending)
+    except TypeError:
+        record = backend.submit(request)
+
     if "gradle_plan" in request:
         record["gradle_plan"] = request["gradle_plan"]
+    if persisted["saved"]:
+        return update_execution(con, record["execution_id"], record)
     return save_execution(con, record)
 
 

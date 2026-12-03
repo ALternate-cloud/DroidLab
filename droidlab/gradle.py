@@ -76,11 +76,13 @@ def validate_gradle_wrapper(root: Path) -> dict:
         raise LabError("invalid_wrapper", "gradle-wrapper.properties lacks a valid distributionUrl.")
     distribution_url = url_match.group(1).strip().replace("\\:", ":")
     sha_match = _DIST_SHA_RE.search(props_text)
+    if not sha_match:
+        raise LabError("invalid_wrapper", "gradle-wrapper.properties lacks a pinned 64-hex distributionSha256Sum.")
 
     return {
         "valid": True,
         "distribution_url": distribution_url,
-        "distribution_sha256": sha_match.group(1).lower() if sha_match else None,
+        "distribution_sha256": sha_match.group(1).lower(),
     }
 
 
@@ -165,6 +167,18 @@ def build_gradle_plan(source_dir: Path, module: str | None = None, variant: str 
         raise LabError(
             "invalid_variant",
             f"Variant '{chosen_variant}' not available in {selected['module']}: {selected['variants']}",
+        )
+
+    mod_dir = root if selected["relative_dir"] == "." else (root / selected["relative_dir"])
+    manifest_file = mod_dir / "src" / "main" / "AndroidManifest.xml"
+    java_dir = mod_dir / "src" / "main" / "java"
+    has_source = java_dir.is_dir() and any(
+        p.is_file() and p.suffix in {".java", ".kt"} for p in java_dir.rglob("*")
+    )
+    if not manifest_file.is_file() or not has_source:
+        raise LabError(
+            "invalid_project",
+            f"Module '{selected['module']}' lacks complete AndroidManifest.xml and Java/Kotlin source files.",
         )
 
     cap_variant = chosen_variant[0].upper() + chosen_variant[1:]

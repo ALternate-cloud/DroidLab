@@ -26,6 +26,11 @@ on:
         description: Expected 40-character source commit SHA
         required: true
         type: string
+      expected_workflow_revision:
+        description: Optional expected 40-character workflow commit SHA
+        required: false
+        default: ""
+        type: string
       gradle_module:
         description: Gradle application module
         required: false
@@ -100,4 +105,5 @@ jobs:
           DROIDLAB_TIMEOUT_SECONDS: ${{ inputs.timeout_seconds }}
           DROIDLAB_EVIDENCE_TRANSPORT: ${{ inputs.evidence_transport }}
           DROIDLAB_WORKFLOW_REVISION: ${{ github.sha }}
+          DROIDLAB_EXPECTED_WORKFLOW_REVISION: ${{ inputs.expected_workflow_revision || inputs.expected_source_revision }}
         run: python3 tools/cloud_execute.py
