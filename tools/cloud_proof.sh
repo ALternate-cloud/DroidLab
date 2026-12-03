@@ -44,6 +44,7 @@ EMU_ARGS=(
   -no-snapshot
   -gpu swiftshader_indirect
   -memory 2048
+  -verbose
 )
 printf '%s\n' "$EMU_BIN" "${EMU_ARGS[@]}" > /tmp/proof/emulator-args.txt
 

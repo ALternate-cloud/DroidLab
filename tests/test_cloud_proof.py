@@ -411,6 +411,7 @@ class CloudProofTests(unittest.TestCase):
         subprocess.run(["bash", "-n", str(shell_path)], check=True)
         text = shell_path.read_text(encoding="utf-8")
         self.assertIn("DROIDLAB_BOOT_TIMEOUT_SECONDS=600", text)
+        self.assertIn("-verbose", text)
         self.assertIn("emulator.exit", text)
         self.assertIn("emulator-args.txt", text)
         self.assertIn("accel-check.txt", text)
