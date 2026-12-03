@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DroidLab execution evidence manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "execution_id",
+    "project_id",
+    "source_revision",
+    "backend_id",
+    "workflow_run_id",
+    "status",
+    "transport",
+    "build",
+    "install",
+    "apk",
+    "device",
+    "toolchain",
+    "events",
+    "foreground_activity",
+    "assertions",
+    "screenshots",
+    "logs",
+    "exit_statuses",
+    "duration_seconds",
+    "cleanup",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "execution_id": {"type": "string", "minLength": 1},
+    "project_id": {"type": "string", "minLength": 1},
+    "source_revision": {"type": ["string", "null"]},
+    "backend_id": {"type": "string", "minLength": 1},
+    "workflow_run_id": {"type": ["string", "null"]},
+    "status": {"enum": ["queued", "running", "succeeded", "failed", "cancelled", "timed_out", "dry_run"]},
+    "transport": {"type": "string", "minLength": 1},
+    "build": {
+      "type": "object",
+      "required": ["status", "variant", "module", "log_ref"],
+      "properties": {
+        "status": {"type": "string"},
+        "variant": {"type": ["string", "null"]},
+        "module": {"type": ["string", "null"]},
+        "log_ref": {"type": ["string", "null"]}
+      }
+    },
+    "install": {
+      "type": "object",
+      "required": ["status", "exit_code", "output"],
+      "properties": {
+        "status": {"type": "string"},
+        "exit_code": {"type": ["integer", "null"]},
+        "output": {"type": ["string", "null"]}
+      }
+    },
+    "apk": {
+      "type": "object",
+      "required": ["sha256", "size_bytes", "package", "launch_activity"],
+      "properties": {
+        "sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+        "size_bytes": {"type": ["integer", "null"], "minimum": 1},
+        "package": {"type": ["string", "null"]},
+        "launch_activity": {"type": ["string", "null"]}
+      }
+    },
+    "device": {
+      "type": "object",
+      "required": ["serial", "api", "abi", "profile"],
+      "properties": {
+        "serial": {"type": ["string", "null"]},
+        "api": {"type": ["integer", "null"]},
+        "abi": {"type": ["string", "null"]},
+        "profile": {"type": ["string", "null"]}
+      }
+    },
+    "toolchain": {
+      "type": "object",
+      "required": ["emulator_version", "sdk_version"],
+      "properties": {
+        "emulator_version": {"type": ["string", "null"]},
+        "sdk_version": {"type": ["string", "null"]}
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["timestamp", "stage", "status", "message"],
+        "properties": {
+          "timestamp": {"type": "string", "minLength": 1},
+          "stage": {"type": "string", "minLength": 1},
+          "status": {"type": "string", "minLength": 1},
+          "message": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "foreground_activity": {"type": ["string", "null"]},
+    "assertions": {"type": "array", "items": {"type": "object"}},
+    "screenshots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "path", "width", "height", "sha256", "size_bytes", "valid_png"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "path": {"type": ["string", "null"]},
+          "width": {"type": ["integer", "null"]},
+          "height": {"type": ["integer", "null"]},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "size_bytes": {"type": "integer", "minimum": 1},
+          "valid_png": {"type": "boolean"}
+        }
+      }
+    },
+    "logs": {
+      "type": "object",
+      "required": ["emulator", "logcat", "build", "workflow"],
+      "properties": {
+        "emulator": {"type": ["string", "null"]},
+        "logcat": {"type": ["string", "null"]},
+        "build": {"type": ["string", "null"]},
+        "workflow": {"type": ["string", "null"]}
+      }
+    },
+    "exit_statuses": {
+      "type": "object",
+      "required": ["workflow", "proof_runner", "emulator", "cleanup"],
+      "properties": {
+        "workflow": {"type": ["integer", "null"]},
+        "proof_runner": {"type": ["integer", "null"]},
+        "emulator": {"type": ["integer", "null"]},
+        "cleanup": {"type": ["integer", "null"]}
+      }
+    },
+    "duration_seconds": {"type": ["number", "null"]},
+    "cleanup": {
+      "type": "object",
+      "required": ["attempted", "succeeded", "errors"],
+      "properties": {
+        "attempted": {"type": "boolean"},
+        "succeeded": {"type": "boolean"},
+        "errors": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  }
+}

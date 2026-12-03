@@ -142,3 +142,29 @@ Retrieved Run 4 evidence is preserved at `docs/evidence/phase2-fourth-report.jso
   4. Interactive cloud streaming, real-time input forwarding, and the visual UI/UX Studio are not implemented.
 
 Retrieved Run 5 evidence is preserved at `docs/evidence/phase2-fifth-report.json`, `docs/evidence/phase2-fifth-host-diagnostics.json`, `docs/evidence/phase2-fifth-preflight.json`, `docs/evidence/phase2-fifth-emulator.txt`, `docs/evidence/phase2-fifth-before.xml`, `docs/evidence/phase2-fifth-after.xml`, `docs/evidence/phase2-fifth-logcat.txt`, `docs/evidence/phase2-fifth-before.png`, `docs/evidence/phase2-fifth-after.png`, and `docs/evidence/phase2-fifth-run.txt`. No sixth run was dispatched.
+
+## Phase 2B: Universal cloud execution engine (local implementation)
+
+Following Run 5, Phase 2B transformed the standalone execution harness into a reusable CLI and backend architecture without dispatching any hosted workflow:
+
+- **Implemented modules**: `droidlab/backends.py` (backend contract, discovery, negotiation, `--authorize`/`--dry-run` gates), `droidlab/github_backend.py` (`github-actions` batch backend with token redaction, repo/workflow checks, polling, timeout cancellation, 2 MiB bounded logs, cleanup), `droidlab/gradle.py` (read-only Gradle discovery, build plan, APK output discovery, bounded build runner), `droidlab/apk_runner.py` (ABI/SDK/checksum verification, private-APK public-transfer guard, ADB journey runner), `droidlab/evidence.py` + `schemas/evidence-v1.json` (versioned evidence manifest + `BoundedLogTransport`, `LocalDirectoryTransport`, `DisabledArtifactTransport`), `droidlab/store.py` (SQLite `user_version=2` migration adding `executions`), and `droidlab/__main__.py` (`build`, `run`, `status`, `logs`, `evidence`, `cancel`, `capabilities --backend`, `--format json|text`).
+- **Representative Gradle fixture**: `fixtures/native/gradle-hello/` (`:app`, `org.droidlab.gradlehello`, `compileSdk=35`, `minSdk=23`, `gradlew` + `gradle-wrapper.properties`, `MainActivity.java`) added independently of `fixtures/journey/`.
+- **Local validation & resource measurement**:
+  - `/tmp/droidlab-tests/bin/python -m unittest discover -v`: **68 tests passed, 0 failed, 0 skipped** (all Phase 1 regression tests, Run 3–5 proof harness tests, `droidlab.ui` tests, and `tests/test_phase2b.py` mocked/local tests).
+  - Local CLI dry-run smoke check (`import`, `build --dry-run`, `run --dry-run`, `status --format text`, `capabilities --backend github-actions`): completed in ~0.23–0.33s per command with measured child peak RSS `29756 KiB` (~29.1 MiB) and zero background daemons.
+  - Mocked backend/workflow tests and local dry-runs validate local logic only and are **not** hosted execution evidence.
+
+### Remaining Phase 2 acceptance blockers
+
+1. **Hosted representative Gradle build**: `fixtures/native/gradle-hello/` has been validated statically and with mocked build outputs locally, not yet compiled on a hosted GitHub Actions runner.
+2. **Downloadable workflow artifact uploads**: Disabled (`DisabledArtifactTransport`) until account-specific GitHub Actions storage allowance is verified.
+3. **Private/arbitrary APK cloud transfer**: Intentionally blocked on public `github-actions` (`unsafe_transfer`) because no free private binary staging mechanism exists without private storage or an operator-controlled host.
+4. **Hosted independent APK run**: Only the standalone `fixtures/journey/` sample has completed a real hosted Android 35 run (Run 5).
+5. **Interactive streaming, dashboard, and MCP**: Intentionally deferred out of Phase 2B scope.
+
+### Proposed minimal hosted validation plan (pending authorization)
+
+1. **One authorized Gradle + APK hosted validation run** on `ubuntu-24.04` (`workflow_dispatch`, 30-minute timeout, no artifact uploads unless allowance is verified): build `fixtures/native/gradle-hello/` (`:app:assembleDebug`), record APK SHA-256 and build log, boot Android 35 (`emulator-5554`), install and launch `org.droidlab.gradlehello/.MainActivity`, verify `"Gradle Hello"` UI hierarchy + foreground activity + `logcat`, and retrieve bounded diagnostics.
+2. **If downloadable artifact uploads are later authorized**: enable short-retention (`retention-days: 1`) `actions/upload-artifact` and switch `GitHubActionsBackend.evidence()` transport from `BoundedLogTransport` to an artifact transport, verifying end-to-end `droidlab evidence` download.
+
+No sixth run was dispatched. Phase 2 remains open pending hosted Gradle validation and artifact retrieval resolution.

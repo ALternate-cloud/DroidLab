@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+# Representative Gradle wrapper placeholder for DroidLab Gradle discovery and dry-run planning.
+set -eu
+echo "Gradle wrapper stub invoked with: $*" >&2
+exit 1
