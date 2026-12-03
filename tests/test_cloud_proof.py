@@ -51,6 +51,25 @@ class CloudProofTests(unittest.TestCase):
         img_dir = self.sdk.joinpath("system-images", "android-35", "google_apis", "x86_64")
         img_dir.mkdir(parents=True)
         (img_dir / "source.properties").write_text("Pkg.Revision=5\nSystemImage.GpuSupport=true\n", encoding="utf-8")
+        (self.sdk / "platforms" / "android-35").mkdir(parents=True)
+        (self.sdk / "platforms" / "android-35" / "android.jar").write_bytes(b"jar")
+        (self.sdk / "build-tools" / "35.0.0").mkdir(parents=True)
+        (self.sdk / "cmdline-tools" / "latest" / "bin").mkdir(parents=True)
+        (self.sdk / "platform-tools").mkdir(parents=True)
+        (self.sdk / "emulator" / "qemu" / "linux-x86_64").mkdir(parents=True)
+        for exe in (
+            self.sdk / "emulator" / "emulator",
+            self.sdk / "platform-tools" / "adb",
+            self.sdk / "cmdline-tools" / "latest" / "bin" / "avdmanager",
+            self.sdk / "emulator" / "qemu" / "linux-x86_64" / "qemu-system-x86_64",
+        ):
+            exe.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            exe.chmod(0o755)
+
+        self.avd_home = self.root / "avd"
+        self.avd_home.mkdir()
+        (self.avd_home / "proof.ini").write_text("avd.ini.encoding=UTF-8\n", encoding="utf-8")
+        (self.avd_home / "proof.avd").mkdir()
 
         self.emu_log = self.root / "emulator.log"
         self.emu_pid_file = self.root / "emulator.pid"
@@ -58,16 +77,30 @@ class CloudProofTests(unittest.TestCase):
         self.emu_args_file = self.root / "emulator-args.txt"
         self.accel_file = self.root / "accel-check.txt"
         self.accel_rc_file = self.root / "accel-rc.txt"
+        self.emu_ver_file = self.root / "emulator-version.txt"
+        self.emu_ver_rc_file = self.root / "emulator-version.rc"
+        self.qemu_path_file = self.root / "qemu-path.txt"
+        self.qemu_ldd_file = self.root / "qemu-ldd.txt"
+        self.list_avds_file = self.root / "list-avds.txt"
+        self.preflight_file = self.root / "preflight.json"
         self.kvm_file = self.root / "dev_kvm"
 
         self.emu_args_file.write_text("emulator\n-avd\nproof\n-port\n5554\n", encoding="utf-8")
         self.accel_file.write_text("KVM (version 12) is installed and usable.\n", encoding="utf-8")
         self.accel_rc_file.write_text("0\n", encoding="utf-8")
+        self.emu_ver_file.write_text("Android emulator version 37.3.10.0\n", encoding="utf-8")
+        self.emu_ver_rc_file.write_text("0\n", encoding="utf-8")
+        self.qemu_path_file.write_text(
+            str(self.sdk / "emulator" / "qemu" / "linux-x86_64" / "qemu-system-x86_64") + "\n",
+            encoding="utf-8",
+        )
+        self.qemu_ldd_file.write_text("\tlibpulse.so.0 => /lib/x86_64-linux-gnu/libpulse.so.0 (0x0)\n", encoding="utf-8")
+        self.list_avds_file.write_text("proof\n", encoding="utf-8")
         self.kvm_file.write_text("", encoding="utf-8")
         self.kvm_file.chmod(0o666)
         (self.proc_root / "cpuinfo").write_text("model name\t: Test x86_64\nflags\t\t: fpu vmx hypervisor\n", encoding="utf-8")
         (self.proc_root / "meminfo").write_text(
-            "MemTotal:        4096000 kB\nMemAvailable:    2048000 kB\nSwapTotal:             0 kB\nSwapFree:              0 kB\n",
+            "MemTotal:        16366488 kB\nMemAvailable:    15342828 kB\nSwapTotal:             0 kB\nSwapFree:              0 kB\n",
             encoding="utf-8",
         )
 
@@ -79,18 +112,26 @@ class CloudProofTests(unittest.TestCase):
     def _config(self, **overrides) -> pj.ProofConfig:
         defaults = dict(
             out_dir=self.out_dir,
+            avd_home=self.avd_home,
             emulator_log_path=self.emu_log,
             emulator_pid_path=self.emu_pid_file,
             emulator_exit_path=self.emu_exit_file,
             emulator_args_path=self.emu_args_file,
             accel_check_path=self.accel_file,
             accel_rc_path=self.accel_rc_file,
+            emulator_version_path=self.emu_ver_file,
+            emulator_version_rc_path=self.emu_ver_rc_file,
+            qemu_path_file=self.qemu_path_file,
+            qemu_ldd_path=self.qemu_ldd_file,
+            list_avds_path=self.list_avds_file,
+            preflight_path=self.preflight_file,
             proc_root=self.proc_root,
             kvm_path=self.kvm_file,
             android_home=self.sdk,
             emulator_pid=4242,
             boot_timeout_seconds=600.0,
             poll_interval_seconds=2.0,
+            min_free_disk_bytes=1,
             execution_id="test-run-1",
             source_revision="deadbeef",
         )
@@ -273,6 +314,10 @@ class CloudProofTests(unittest.TestCase):
         self.emu_args_file.unlink()
         self.accel_file.unlink()
         self.accel_rc_file.unlink()
+        self.emu_ver_file.unlink()
+        self.emu_ver_rc_file.unlink()
+        self.qemu_ldd_file.unlink()
+        self.list_avds_file.unlink()
         self.kvm_file.unlink()
         clock = FakeClock()
         stream = io.StringIO()
@@ -405,11 +450,74 @@ class CloudProofTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertEqual(report["failure"]["category"], "application_failure")
 
+    def test_preflight_passes_when_all_readiness_checks_succeed(self):
+        stream = io.StringIO()
+        status, result = pj.run_preflight_mode(
+            self._config(),
+            adb_global_fn=lambda *_a: b"List of devices attached\n",
+            run_cmd=self._ok_cmd,
+            which_fn=lambda name: f"/usr/bin/{name}",
+            stream=stream,
+        )
+        self.assertEqual(status, 0)
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["failed_checks"], [])
+        self.assertTrue(self.preflight_file.is_file())
+        host_diag = json.loads(self.out_dir.joinpath("host_diagnostics.json").read_text(encoding="utf-8"))
+        self.assertEqual(host_diag["android_env"]["ANDROID_AVD_HOME"], str(self.avd_home))
+
+    def test_preflight_catches_missing_shared_library_and_avd_mismatch(self):
+        self.qemu_ldd_file.write_text("\tlibpulse.so.0 => not found\n", encoding="utf-8")
+        self.emu_ver_rc_file.write_text("127\n", encoding="utf-8")
+        self.list_avds_file.write_text("", encoding="utf-8")
+        (self.avd_home / "proof.ini").unlink()
+        stream = io.StringIO()
+
+        status, report = pj.run_preflight_mode(
+            self._config(),
+            adb_global_fn=lambda *_a: b"List of devices attached\n",
+            run_cmd=self._ok_cmd,
+            which_fn=lambda name: f"/usr/bin/{name}",
+            stream=stream,
+        )
+        self.assertEqual(status, 1)
+        self.assertEqual(report["failure"]["category"], "preflight_failed")
+        self.assertIn("native_libraries", report["preflight"]["failed_checks"])
+        self.assertIn("avd_visibility", report["preflight"]["failed_checks"])
+        decoded = self._decode_stream(stream.getvalue())
+        self.assertIn("report.json", decoded)
+        self.assertIn("preflight.json", decoded)
+        self.assertIn("host_diagnostics.json", decoded)
+
+    def test_preflight_catches_sdk_kvm_resources_and_adb_failures(self):
+        (self.proc_root / "meminfo").write_text("MemTotal: 1024000 kB\nMemAvailable: 512000 kB\n", encoding="utf-8")
+        self.kvm_file.unlink()
+        (self.sdk / "platforms" / "android-35" / "android.jar").unlink()
+        stream = io.StringIO()
+
+        status, report = pj.run_preflight_mode(
+            self._config(),
+            adb_global_fn=lambda *_a: (_ for _ in ()).throw(OSError("adb failed")),
+            run_cmd=self._ok_cmd,
+            which_fn=lambda _name: None,
+            stream=stream,
+        )
+        self.assertEqual(status, 1)
+        failed = set(report["preflight"]["failed_checks"])
+        self.assertEqual(failed, {"sdk_paths", "kvm", "resources", "adb_server"})
+
     def test_cloud_proof_shell_script_syntax_and_guardrails(self):
         root = Path(__file__).resolve().parents[1]
         shell_path = root / "tools" / "cloud_proof.sh"
         subprocess.run(["bash", "-n", str(shell_path)], check=True)
         text = shell_path.read_text(encoding="utf-8")
+        self.assertIn('export ANDROID_AVD_HOME="/tmp/proof/avd"', text)
+        self.assertIn("libpulse0", text)
+        self.assertIn("ldd", text)
+        self.assertIn("-list-avds", text)
+        self.assertIn("--preflight-only", text)
+        self.assertIn("proof.ini", text)
+        self.assertIn("proof.avd", text)
         self.assertIn("DROIDLAB_BOOT_TIMEOUT_SECONDS=600", text)
         self.assertIn("-verbose", text)
         self.assertIn("emulator.exit", text)

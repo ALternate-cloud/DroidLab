@@ -46,6 +46,32 @@ Before authorizing a third run, the proof harness (`tools/cloud_proof.sh` and `t
 - **Log transport ordering and screenshot policy**: `emit_log_evidence` omits `.png` screenshots from public workflow logs (recording size, SHA-256, and PNG dimensions in `report.json` instead), emits `report.json`, `host_diagnostics.json`, `emulator.txt`, and `logcat.txt` before UI XML dumps, and skips oversized non-image files cleanly without aborting remaining emissions.
 - **Runner comparison (`ReactiveCircus/android-emulator-runner` vs custom script)**: Retained the custom bash/Python runner to avoid adding a third-party GitHub Action dependency and to preserve structured failure classification, zombie/exit-code capture, and priority-ordered log diagnostics. Adopted `ReactiveCircus`'s 600-second boot-timeout default and explicit `adb start-server`; noted that if API 35 cold boot still hits resource limits, increasing `-memory` (e.g., 4096 MB) and setting an explicit `--device`/CPU core count are the next tuning options.
 
-Local mocked unit tests (`tests/test_cloud_proof.py`), Bash syntax (`bash -n`), Python compilation, and the existing DroidLab regression suite passed locally (`jsonschema` schema-validation tests skipped where `jsonschema` is absent). Mocked unit tests validate harness logic only and are **not** real Android execution evidence.
+Local mocked unit tests (`tests/test_cloud_proof.py`), Bash syntax (`bash -n`), Python compilation, and the existing DroidLab regression suite passed locally (`45` tests passed, `0` failed, `0` skipped using `/tmp/droidlab-tests` with `jsonschema` installed). Mocked unit tests validate harness logic only and are **not** real Android execution evidence.
 
-No third run was dispatched. No cache or artifact upload ran, and the job uses public standard Ubuntu compute. Account-specific billing is still unreadable. Phase 2 remains incomplete. A further manual run needs explicit authorization.
+## Third authorized run
+
+[Run 47061162514](https://github.com/ALternate-cloud/DroidLab/actions/runs/47061162514) executed commit `a795d538299c47815f2951c6932f9e23c8e3a70d` on 3 December 2026 on `ubuntu-24.04` (worker image `20261122.23.1`, 4 vCPU `Intel(R) Xeon(R) 6973P-C`, ~15.6 GiB RAM). The job lasted 1 minute 50 seconds (`07:49:46Z`–`07:51:39Z`), with `proof_journey.py` completing in `30.59s` (failing fast on emulator exit and finishing after the 30s `logcat` timeout). Exactly one manual dispatch was issued, with no artifact uploads and no paid services.
+
+| Milestone | Actual result |
+|---|---|
+| SDK PATH & tools | Passed (`sdkmanager` completed) |
+| Hardware acceleration & KVM | Passed (`/dev/kvm` mode `0o666`, `emulator -accel-check` exit 0: `KVM (version 12) is installed and usable`) |
+| APK build & signing | Passed (reached AVD creation and emulator launch under `set -euo pipefail`) |
+| Emulator startup | Failed immediately with `exit_code=1` (`emulator_process_crashed`, state `missing`) |
+| Android boot, install, launch, UI, screenshots | Not reached (`adb devices -l` empty; `logcat` timed out at 30s) |
+| Structured diagnostics emitted | Passed (`report.json`, `host_diagnostics.json`, `emulator.txt` decoded and SHA-256 verified) |
+
+### Root causes identified
+
+1. **AVD directory mismatch (primary cause of `exit_code=1`)**: `avdmanager create avd` placed `proof.avd` at `/home/runner/.config/.android/avd/proof.avd` (XDG config), whereas `emulator` (`37.3.10.0`) searched `$ANDROID_AVD_HOME`, `$ANDROID_SDK_HOME/avd`, and `$HOME/.android/avd` and exited immediately with `ERROR | Unknown AVD name [proof]` (`HOME is defined but there is no file proof.ini in $HOME/.android/avd`). This also explains why Run 2 waited 300s without `emulator-5554` ever appearing.
+2. **Missing shared library in `qemu-system-x86_64` (`libpulse.so.0`, exit 127)**: `host_diagnostics.json` recorded `emulator -version` failing with `/usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64: error while loading shared libraries: libpulse.so.0: cannot open shared object file: No such file or directory`. Once the AVD path is resolved and `emulator` invokes `qemu-system-x86_64`, missing `libpulse.so.0` on `ubuntu-24.04` will block QEMU startup unless `libpulse0` (or the required runtime libraries) is installed or bundled in `LD_LIBRARY_PATH`.
+
+### Limitations and recommended next actions
+
+- **Limitations**: Phase 2 remains incomplete. No Android boot, APK install, UI interaction, or screenshot capture occurred. Screenshot retrieval is not implemented (only metadata/SHA-256 policy is implemented and tested locally). Interactive cloud testing is not implemented.
+- **Recommended next actions (before requesting Run 4 authorization)**:
+  1. Export `ANDROID_AVD_HOME=/tmp/proof/avd` (or `$HOME/.android/avd`) consistently before both `avdmanager create avd` and `emulator` so both tools use the same AVD directory.
+  2. Install `libpulse0` (or verify `ldd` on `qemu-system-x86_64` on `ubuntu-24.04`, e.g., `sudo apt-get update && sudo apt-get install -y libpulse0`) or locate bundled emulator libs if present under `$ANDROID_HOME/emulator/lib64` before launching the emulator.
+  3. Commit, test locally, and request explicit authorization for a fourth manual run.
+
+Retrieved Run 3 evidence is preserved at `docs/evidence/phase2-third-report.json`, `docs/evidence/phase2-third-host-diagnostics.json`, `docs/evidence/phase2-third-emulator.txt`, and `docs/evidence/phase2-third-run.txt`. No fourth run was dispatched.

@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "execution_id": "47061162514",
+  "project_id": "standalone-journey-fixture",
+  "source_revision": "a795d538299c47815f2951c6932f9e23c8e3a70d",
+  "backend": "github-actions",
+  "device": {
+    "serial": "emulator-5554",
+    "api": 35
+  },
+  "boot_timeout_seconds": 600.0,
+  "events": [],
+  "status": "failed",
+  "limitations": [
+    "Automated CI only",
+    "Screenshots omitted from public workflow logs"
+  ],
+  "diagnostic_errors": {
+    "logcat": "TimeoutExpired: Command '['adb', '-s', 'emulator-5554', 'logcat', '-d', '-t', '150']' timed out after 30.0 seconds"
+  },
+  "failure": {
+    "category": "emulator_process_crashed",
+    "type": "ProofError",
+    "message": "Emulator process 2442 entered state 'missing' (exit_code=1)"
+  },
+  "emulator_process": {
+    "pid": 2442,
+    "state": "missing",
+    "exit_code": 1
+  },
+  "adb_diagnostics": {
+    "devices_output": "List of devices attached",
+    "device_state": "absent",
+    "boot_properties": {
+      "sys.boot_completed": "error: Command '['adb', '-s', 'emulator-5554', 'shell', 'getprop', 'sys.boot_completed']' returned non-zero exit status 1.",
+      "dev.bootcomplete": "error: Command '['adb', '-s', 'emulator-5554', 'shell', 'getprop', 'dev.bootcomplete']' returned non-zero exit status 1.",
+      "init.svc.bootanim": "error: Command '['adb', '-s', 'emulator-5554', 'shell', 'getprop', 'init.svc.bootanim']' returned non-zero exit status 1."
+    }
+  },
+  "host_diagnostics_summary": {
+    "emulator_args": [
+      "/usr/local/lib/android/sdk/emulator/emulator",
+      "-avd",
+      "proof",
+      "-port",
+      "5554",
+      "-no-window",
+      "-no-audio",
+      "-no-boot-anim",
+      "-no-snapshot",
+      "-gpu",
+      "swiftshader_indirect",
+      "-memory",
+      "2048",
+      "-verbose"
+    ],
+    "accel_check": {
+      "returncode": 0,
+      "output": "accel:\n0\nKVM (version 12) is installed and usable.\naccel",
+      "source": "preflight_file"
+    },
+    "kvm": {
+      "exists": true,
+      "mode": "0o666",
+      "uid": 0,
+      "gid": 993,
+      "readable": true,
+      "writable": true
+    },
+    "probe_errors": {}
+  },
+  "screenshots": {},
+  "duration_seconds": 30.593393859000003
+}

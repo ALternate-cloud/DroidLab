@@ -1,0 +1,73 @@
+{
+  "emulator_version": {
+    "returncode": 127,
+    "output": "/usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64: error while loading shared libraries: libpulse.so.0: cannot open shared object file: No such file or directory"
+  },
+  "accel_check": {
+    "returncode": 0,
+    "output": "accel:\n0\nKVM (version 12) is installed and usable.\naccel",
+    "source": "preflight_file"
+  },
+  "system_image": {
+    "configured": "system-images;android-35;google_apis;x86_64",
+    "source_properties": "Pkg.Desc=System Image x86_64 with Google APIs.\nPkg.Revision=9\nPkg.Dependencies=emulator#33.1.24\nAndroidVersion.ApiLevel=35\nAndroidVersion.ExtensionLevel=13\nAndroidVersion.IsBaseSdk=true\nSystemImage.Abi=x86_64\nSystemImage.TagId=google_apis\nSystemImage.TagDisplay=Google APIs\nSystemImage.GpuSupport=true\nAddon.VendorId=google\nAddon.VendorDisplay=Google Inc.",
+    "avdmanager_list_rc": 0,
+    "avdmanager_list": "Available Android Virtual Devices:\n    Name: proof\n    Path: /home/runner/.config/.android/avd/proof.avd\n  Target: Google APIs (Google Inc.)\n          Based on: Android API 35 Tag/ABI: google_apis/x86_64\n  Sdcard: 512 MB"
+  },
+  "emulator_args": [
+    "/usr/local/lib/android/sdk/emulator/emulator",
+    "-avd",
+    "proof",
+    "-port",
+    "5554",
+    "-no-window",
+    "-no-audio",
+    "-no-boot-anim",
+    "-no-snapshot",
+    "-gpu",
+    "swiftshader_indirect",
+    "-memory",
+    "2048",
+    "-verbose"
+  ],
+  "cpu": {
+    "logical_cpus": 4,
+    "model": "Intel(R) Xeon(R) 6973P-C",
+    "virt_flags": [
+      "vmx",
+      "hypervisor"
+    ]
+  },
+  "memory": {
+    "MemTotal": "16366488 kB",
+    "MemAvailable": "15342828 kB",
+    "SwapTotal": "3145724 kB",
+    "SwapFree": "3145724 kB"
+  },
+  "disk": {
+    "/": {
+      "total_bytes": 154894188544,
+      "used_bytes": 68594425856,
+      "free_bytes": 86282985472
+    },
+    "/tmp": {
+      "total_bytes": 154894188544,
+      "used_bytes": 68594425856,
+      "free_bytes": 86282985472
+    },
+    "/usr/local/lib/android/sdk": {
+      "total_bytes": 154894188544,
+      "used_bytes": 68594425856,
+      "free_bytes": 86282985472
+    }
+  },
+  "kvm": {
+    "exists": true,
+    "mode": "0o666",
+    "uid": 0,
+    "gid": 993,
+    "readable": true,
+    "writable": true
+  },
+  "errors": {}
+}

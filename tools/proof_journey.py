@@ -1,4 +1,5 @@
 """Single bounded device trial. Evidence is real device output."""
+import argparse
 import base64
 from dataclasses import dataclass
 import hashlib
@@ -21,15 +22,26 @@ DEFAULT_ADB_TIMEOUT_SECONDS = 30.0
 DEFAULT_EMULATOR_LOG_MAX_BYTES = 32768
 DEFAULT_LOGCAT_MAX_BYTES = 65536
 DEFAULT_TRANSPORT_MAX_BYTES = 500000
+DEFAULT_MIN_FREE_MEM_KB = 3 * 1024 * 1024
+DEFAULT_MIN_FREE_DISK_BYTES = 4 * 1024 * 1024 * 1024
 PRIORITY_ORDER = (
     "report.json",
     "host_diagnostics.json",
+    "preflight.json",
     "emulator.txt",
     "logcat.txt",
     "before.xml",
     "after.xml",
 )
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+ANDROID_ENV_KEYS = (
+    "ANDROID_HOME",
+    "ANDROID_SDK_ROOT",
+    "ANDROID_SDK_HOME",
+    "ANDROID_AVD_HOME",
+    "HOME",
+    "XDG_CONFIG_HOME",
+)
 
 
 class ProofError(RuntimeError):
@@ -47,6 +59,8 @@ class ProofConfig:
     serial: str = DEFAULT_SERIAL
     apk_path: Path = Path("/tmp/proof/app.apk")
     package: str = "org.droidlab.journey"
+    avd_name: str = "proof"
+    avd_home: Path | None = None
     out_dir: Path = Path("evidence")
     emulator_log_path: Path = Path("/tmp/proof/emulator.log")
     emulator_pid_path: Path = Path("/tmp/proof/emulator.pid")
@@ -54,6 +68,12 @@ class ProofConfig:
     emulator_args_path: Path = Path("/tmp/proof/emulator-args.txt")
     accel_check_path: Path = Path("/tmp/proof/accel-check.txt")
     accel_rc_path: Path = Path("/tmp/proof/accel-check.rc")
+    emulator_version_path: Path = Path("/tmp/proof/emulator-version.txt")
+    emulator_version_rc_path: Path = Path("/tmp/proof/emulator-version.rc")
+    qemu_path_file: Path = Path("/tmp/proof/qemu-path.txt")
+    qemu_ldd_path: Path = Path("/tmp/proof/qemu-ldd.txt")
+    list_avds_path: Path = Path("/tmp/proof/list-avds.txt")
+    preflight_path: Path = Path("/tmp/proof/preflight.json")
     proc_root: Path = Path("/proc")
     kvm_path: Path = Path("/dev/kvm")
     android_home: Path | None = None
@@ -65,6 +85,8 @@ class ProofConfig:
     emulator_log_max_bytes: int = DEFAULT_EMULATOR_LOG_MAX_BYTES
     logcat_max_bytes: int = DEFAULT_LOGCAT_MAX_BYTES
     transport_max_bytes: int = DEFAULT_TRANSPORT_MAX_BYTES
+    min_free_mem_kb: int = DEFAULT_MIN_FREE_MEM_KB
+    min_free_disk_bytes: int = DEFAULT_MIN_FREE_DISK_BYTES
     execution_id: str = "local"
     source_revision: str = "unknown"
 
@@ -80,8 +102,10 @@ class ProofConfig:
                 if text.isdigit():
                     pid = int(text)
         android_home_raw = os.environ.get("ANDROID_HOME")
+        avd_home_raw = os.environ.get("ANDROID_AVD_HOME")
         return cls(
             android_home=Path(android_home_raw) if android_home_raw else None,
+            avd_home=Path(avd_home_raw) if avd_home_raw else None,
             system_image=os.environ.get("DROIDLAB_SYSTEM_IMAGE", "system-images;android-35;google_apis;x86_64"),
             emulator_pid=pid,
             boot_timeout_seconds=float(os.environ.get("DROIDLAB_BOOT_TIMEOUT_SECONDS", DEFAULT_BOOT_TIMEOUT_SECONDS)),
@@ -192,28 +216,92 @@ def _default_run_cmd(cmd: list[str], timeout: float = 15.0) -> tuple[int, str]:
     return proc.returncode, combined.strip()
 
 
+def _read_optional_rc(path: Path) -> int | None:
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8", errors="replace").strip()
+    return int(text) if text.lstrip("-").isdigit() else None
+
+
+def _parse_meminfo(proc_root: Path) -> dict[str, int] | None:
+    meminfo = proc_root / "meminfo"
+    if not meminfo.is_file():
+        return None
+    wanted = ("MemTotal", "MemAvailable", "SwapTotal", "SwapFree")
+    parsed: dict[str, int] = {}
+    for line in meminfo.read_text(encoding="utf-8", errors="replace").splitlines():
+        key = line.split(":", 1)[0]
+        if key in wanted:
+            nums = re.findall(r"\d+", line.split(":", 1)[1])
+            if nums:
+                parsed[key + "_kB"] = int(nums[0])
+    return parsed
+
+
+def _parse_missing_libs(ldd_text: str) -> list[str]:
+    missing = []
+    for line in ldd_text.splitlines():
+        if "not found" in line:
+            missing.append(line.strip())
+    return missing
+
+
 def collect_host_diagnostics(config: ProofConfig, run_cmd=_default_run_cmd) -> dict:
-    """Collect emulator, system-image, KVM, CPU, memory, and disk diagnostics safely."""
+    """Collect emulator, system-image, KVM, library, Android env, CPU, memory, and disk diagnostics."""
     errors: dict[str, str] = {}
     sdk = config.android_home
     emulator_bin = str(sdk / "emulator" / "emulator") if sdk else "emulator"
 
+    def probe_android_env():
+        env_map = {key: os.environ.get(key) for key in ANDROID_ENV_KEYS}
+        if config.avd_home is not None:
+            env_map["ANDROID_AVD_HOME"] = str(config.avd_home)
+        if config.android_home is not None:
+            env_map["ANDROID_HOME"] = str(config.android_home)
+        return env_map
+
     def probe_emulator_version():
+        if config.emulator_version_path.is_file():
+            out = config.emulator_version_path.read_text(encoding="utf-8", errors="replace").strip()
+            return {
+                "returncode": _read_optional_rc(config.emulator_version_rc_path),
+                "output": "\n".join(out.splitlines()[:10]),
+                "source": "preflight_file",
+            }
         rc, out = run_cmd([emulator_bin, "-version"], timeout=15.0)
-        lines = out.splitlines()[:10]
-        return {"returncode": rc, "output": "\n".join(lines)}
+        return {"returncode": rc, "output": "\n".join(out.splitlines()[:10]), "source": "live_probe"}
 
     def probe_accel_check():
         if config.accel_check_path.is_file():
             out = config.accel_check_path.read_text(encoding="utf-8", errors="replace").strip()
-            rc = None
-            if config.accel_rc_path.is_file():
-                rc_text = config.accel_rc_path.read_text(encoding="utf-8", errors="replace").strip()
-                if rc_text.lstrip("-").isdigit():
-                    rc = int(rc_text)
-            return {"returncode": rc, "output": out, "source": "preflight_file"}
+            return {
+                "returncode": _read_optional_rc(config.accel_rc_path),
+                "output": out,
+                "source": "preflight_file",
+            }
         rc, out = run_cmd([emulator_bin, "-accel-check"], timeout=15.0)
         return {"returncode": rc, "output": out, "source": "live_probe"}
+
+    def probe_qemu_dependencies():
+        qemu_path = None
+        if config.qemu_path_file.is_file():
+            qemu_path = config.qemu_path_file.read_text(encoding="utf-8", errors="replace").strip() or None
+        elif sdk:
+            found = list((sdk / "emulator").glob("**/qemu-system-x86_64"))
+            qemu_path = str(found[0]) if found else None
+
+        ldd_output = None
+        if config.qemu_ldd_path.is_file():
+            ldd_output = config.qemu_ldd_path.read_text(encoding="utf-8", errors="replace")
+        elif qemu_path:
+            _, ldd_output = run_cmd(["ldd", qemu_path], timeout=15.0)
+
+        missing = _parse_missing_libs(ldd_output or "")
+        return {
+            "qemu_binary": qemu_path,
+            "missing_libraries": missing,
+            "ldd_sample": "\n".join((ldd_output or "").splitlines()[:40]),
+        }
 
     def probe_system_image():
         info: dict = {"configured": config.system_image}
@@ -231,6 +319,21 @@ def collect_host_diagnostics(config: ProofConfig, run_cmd=_default_run_cmd) -> d
             info["avdmanager_error"] = f"{type(exc).__name__}: {exc}"
         return info
 
+    def probe_avd_visibility():
+        avd_home = config.avd_home
+        ini_exists = bool(avd_home and (avd_home / f"{config.avd_name}.ini").is_file())
+        dir_exists = bool(avd_home and (avd_home / f"{config.avd_name}.avd").is_dir())
+        if config.list_avds_path.is_file():
+            list_out = config.list_avds_path.read_text(encoding="utf-8", errors="replace").strip()
+        else:
+            _, list_out = run_cmd([emulator_bin, "-list-avds"], timeout=15.0)
+        return {
+            "avd_home": str(avd_home) if avd_home else None,
+            "ini_exists": ini_exists,
+            "avd_dir_exists": dir_exists,
+            "emulator_list_avds": [line.strip() for line in list_out.splitlines() if line.strip()],
+        }
+
     def probe_emulator_args():
         if config.emulator_args_path.is_file():
             return config.emulator_args_path.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -246,21 +349,11 @@ def collect_host_diagnostics(config: ProofConfig, run_cmd=_default_run_cmd) -> d
             if models:
                 info["model"] = models[0]
             if flags_lines:
-                virt = [flag for flag in ("vmx", "svm", "hypervisor") if flag in flags_lines[0]]
-                info["virt_flags"] = virt
+                info["virt_flags"] = [flag for flag in ("vmx", "svm", "hypervisor") if flag in flags_lines[0]]
         return info
 
     def probe_memory():
-        meminfo = config.proc_root / "meminfo"
-        if not meminfo.is_file():
-            return None
-        wanted = ("MemTotal", "MemAvailable", "SwapTotal", "SwapFree")
-        parsed = {}
-        for line in meminfo.read_text(encoding="utf-8", errors="replace").splitlines():
-            key = line.split(":", 1)[0]
-            if key in wanted:
-                parsed[key] = line.split(":", 1)[1].strip()
-        return parsed
+        return _parse_meminfo(config.proc_root)
 
     def probe_disk():
         targets = [Path("/"), Path("/tmp")]
@@ -290,10 +383,13 @@ def collect_host_diagnostics(config: ProofConfig, run_cmd=_default_run_cmd) -> d
             "writable": os.access(kvm, os.W_OK),
         }
 
-    diagnostics = {
+    return {
+        "android_env": _run_probe(errors, "android_env", probe_android_env),
         "emulator_version": _run_probe(errors, "emulator_version", probe_emulator_version),
         "accel_check": _run_probe(errors, "accel_check", probe_accel_check),
+        "qemu_dependencies": _run_probe(errors, "qemu_dependencies", probe_qemu_dependencies),
         "system_image": _run_probe(errors, "system_image", probe_system_image),
+        "avd_visibility": _run_probe(errors, "avd_visibility", probe_avd_visibility),
         "emulator_args": _run_probe(errors, "emulator_args", probe_emulator_args),
         "cpu": _run_probe(errors, "cpu", probe_cpu),
         "memory": _run_probe(errors, "memory", probe_memory),
@@ -301,7 +397,6 @@ def collect_host_diagnostics(config: ProofConfig, run_cmd=_default_run_cmd) -> d
         "kvm": _run_probe(errors, "kvm", probe_kvm),
         "errors": errors,
     }
-    return diagnostics
 
 
 def _default_adb(serial: str, timeout: float, *args: str) -> bytes:
@@ -310,6 +405,145 @@ def _default_adb(serial: str, timeout: float, *args: str) -> bytes:
 
 def _default_adb_global(timeout: float, *args: str) -> bytes:
     return subprocess.check_output(["adb", *args], timeout=timeout, stderr=subprocess.STDOUT)
+
+
+def run_preflight(
+    config: ProofConfig,
+    host_diag: dict | None = None,
+    adb_global_fn=None,
+    run_cmd=_default_run_cmd,
+    which_fn=shutil.which,
+) -> dict:
+    """Validate SDK paths, executables, shared libs, AVD visibility, image, KVM, resources, and ADB."""
+    diag = host_diag if host_diag is not None else collect_host_diagnostics(config, run_cmd=run_cmd)
+    glob_adb = adb_global_fn or (lambda *a: _default_adb_global(config.adb_timeout_seconds, *a))
+    checks: dict[str, dict] = {}
+
+    # 1. Android SDK paths
+    sdk = config.android_home
+    if sdk is None or not sdk.is_dir():
+        checks["sdk_paths"] = {"ok": False, "detail": f"ANDROID_HOME missing or not a directory: {sdk}"}
+    else:
+        required_paths = [
+            sdk / "platforms" / "android-35" / "android.jar",
+            sdk / "build-tools" / "35.0.0",
+            sdk / "platform-tools",
+            sdk / "emulator",
+            sdk / "cmdline-tools",
+        ]
+        missing = [str(p) for p in required_paths if not p.exists()]
+        checks["sdk_paths"] = {
+            "ok": not missing,
+            "detail": "All SDK directories present" if not missing else f"Missing SDK paths: {missing}",
+        }
+
+    # 2. Required executables
+    emu_bin = sdk / "emulator" / "emulator" if sdk else None
+    adb_bin = sdk / "platform-tools" / "adb" if sdk else None
+    avdmgr_bin = sdk / "cmdline-tools" / "latest" / "bin" / "avdmanager" if sdk else None
+    qemu_bin_raw = (diag.get("qemu_dependencies") or {}).get("qemu_binary")
+    exec_missing = []
+    for label, path, cmd_name in (
+        ("emulator", emu_bin, "emulator"),
+        ("adb", adb_bin, "adb"),
+        ("avdmanager", avdmgr_bin, "avdmanager"),
+        ("qemu-system-x86_64", Path(qemu_bin_raw) if qemu_bin_raw else None, "qemu-system-x86_64"),
+    ):
+        found = bool((path and path.is_file() and os.access(path, os.X_OK)) or which_fn(cmd_name))
+        if not found:
+            exec_missing.append(label)
+    checks["executables"] = {
+        "ok": not exec_missing,
+        "detail": "All required executables found" if not exec_missing else f"Missing executables: {exec_missing}",
+    }
+
+    # 3. Native shared libraries & emulator -version
+    qemu_deps = diag.get("qemu_dependencies") or {}
+    missing_libs = qemu_deps.get("missing_libraries") or []
+    emu_ver = diag.get("emulator_version") or {}
+    ver_rc = emu_ver.get("returncode")
+    lib_ok = (not missing_libs) and (ver_rc == 0) and bool(qemu_deps.get("qemu_binary"))
+    checks["native_libraries"] = {
+        "ok": lib_ok,
+        "missing_libraries": missing_libs,
+        "emulator_version_rc": ver_rc,
+        "detail": "Native libraries and emulator -version verified"
+        if lib_ok
+        else f"Native dependency error (missing_libs={missing_libs}, emulator_version_rc={ver_rc})",
+    }
+
+    # 4. AVD visibility
+    avd_vis = diag.get("avd_visibility") or {}
+    listed = avd_vis.get("emulator_list_avds") or []
+    avd_ok = bool(
+        avd_vis.get("avd_home")
+        and avd_vis.get("ini_exists")
+        and avd_vis.get("avd_dir_exists")
+        and config.avd_name in listed
+    )
+    checks["avd_visibility"] = {
+        "ok": avd_ok,
+        "avd_home": avd_vis.get("avd_home"),
+        "ini_exists": avd_vis.get("ini_exists"),
+        "avd_dir_exists": avd_vis.get("avd_dir_exists"),
+        "listed_avds": listed,
+        "detail": f"AVD '{config.avd_name}' visible in {avd_vis.get('avd_home')}"
+        if avd_ok
+        else f"AVD '{config.avd_name}' not ready/visible (avd_vis={avd_vis})",
+    }
+
+    # 5. System image availability
+    sys_img = diag.get("system_image") or {}
+    img_ok = bool(sys_img.get("source_properties"))
+    checks["system_image"] = {
+        "ok": img_ok,
+        "configured": config.system_image,
+        "detail": "System image source.properties verified"
+        if img_ok
+        else f"System image missing or unreadable: {config.system_image}",
+    }
+
+    # 6. KVM permissions & hardware acceleration
+    kvm = diag.get("kvm") or {}
+    accel = diag.get("accel_check") or {}
+    kvm_ok = bool(kvm.get("exists") and kvm.get("readable") and kvm.get("writable") and accel.get("returncode") == 0)
+    checks["kvm"] = {
+        "ok": kvm_ok,
+        "detail": "KVM device R/W and -accel-check succeeded"
+        if kvm_ok
+        else f"KVM/accel preflight failed (kvm={kvm}, accel_rc={accel.get('returncode')})",
+    }
+
+    # 7. Available memory & disk space
+    mem = diag.get("memory") or {}
+    mem_avail = mem.get("MemAvailable_kB") if mem.get("MemAvailable_kB") is not None else mem.get("MemTotal_kB")
+    disk = diag.get("disk") or {}
+    tmp_free = (disk.get("/tmp") or {}).get("free_bytes")
+    sdk_free = (disk.get(str(sdk)) if sdk else None) or {}
+    sdk_free_bytes = sdk_free.get("free_bytes", tmp_free)
+    mem_ok = mem_avail is not None and mem_avail >= config.min_free_mem_kb
+    disk_ok = tmp_free is not None and tmp_free >= config.min_free_disk_bytes and (
+        sdk_free_bytes is not None and sdk_free_bytes >= config.min_free_disk_bytes
+    )
+    checks["resources"] = {
+        "ok": mem_ok and disk_ok,
+        "mem_available_kb": mem_avail,
+        "tmp_free_bytes": tmp_free,
+        "sdk_free_bytes": sdk_free_bytes,
+        "detail": "Memory and disk thresholds satisfied"
+        if (mem_ok and disk_ok)
+        else f"Insufficient host resources (mem_avail_kb={mem_avail}, tmp_free={tmp_free}, sdk_free={sdk_free_bytes})",
+    }
+
+    # 8. ADB server readiness
+    try:
+        adb_out = glob_adb("devices").decode(errors="replace").strip()
+        checks["adb_server"] = {"ok": True, "detail": adb_out.splitlines()[0] if adb_out else "adb devices ok"}
+    except Exception as exc:
+        checks["adb_server"] = {"ok": False, "detail": f"ADB readiness check failed: {type(exc).__name__}: {exc}"}
+
+    failed = [name for name, item in checks.items() if not item["ok"]]
+    return {"passed": not failed, "failed_checks": failed, "checks": checks}
 
 
 def poll_for_boot(
@@ -441,6 +675,78 @@ def _collect_adb_diagnostics(config: ProofConfig, adb_device_fn, adb_global_fn) 
     return result
 
 
+def _base_report(config: ProofConfig) -> dict:
+    return {
+        "schema_version": 1,
+        "execution_id": config.execution_id,
+        "project_id": "standalone-journey-fixture",
+        "source_revision": config.source_revision,
+        "backend": "github-actions",
+        "device": {"serial": config.serial, "api": 35},
+        "boot_timeout_seconds": config.boot_timeout_seconds,
+        "events": [],
+        "status": "running",
+        "limitations": ["Automated CI only", "Screenshots omitted from public workflow logs"],
+        "diagnostic_errors": {},
+    }
+
+
+def _host_summary(host_diag: dict) -> dict:
+    return {
+        "android_env": host_diag.get("android_env"),
+        "emulator_version": host_diag.get("emulator_version"),
+        "qemu_dependencies": host_diag.get("qemu_dependencies"),
+        "avd_visibility": host_diag.get("avd_visibility"),
+        "emulator_args": host_diag.get("emulator_args"),
+        "accel_check": host_diag.get("accel_check"),
+        "kvm": host_diag.get("kvm"),
+        "probe_errors": host_diag.get("errors"),
+    }
+
+
+def run_preflight_mode(
+    config: ProofConfig,
+    adb_global_fn=None,
+    run_cmd=_default_run_cmd,
+    which_fn=shutil.which,
+    monotonic_fn=time.monotonic,
+    stream=None,
+) -> tuple[int, dict]:
+    """Execute preflight checks before launching the emulator; emit diagnostics on failure."""
+    start = monotonic_fn()
+    config.out_dir.mkdir(parents=True, exist_ok=True)
+    host_diag = collect_host_diagnostics(config, run_cmd=run_cmd)
+    config.out_dir.joinpath("host_diagnostics.json").write_text(json.dumps(host_diag, indent=2), encoding="utf-8")
+    preflight = run_preflight(
+        config,
+        host_diag=host_diag,
+        adb_global_fn=adb_global_fn,
+        run_cmd=run_cmd,
+        which_fn=which_fn,
+    )
+    preflight_json = json.dumps(preflight, indent=2)
+    config.out_dir.joinpath("preflight.json").write_text(preflight_json, encoding="utf-8")
+    if config.preflight_path.parent.is_dir():
+        config.preflight_path.write_text(preflight_json, encoding="utf-8")
+
+    if preflight["passed"]:
+        return 0, preflight
+
+    report = _base_report(config)
+    report["status"] = "failed"
+    report["preflight"] = preflight
+    report["host_diagnostics_summary"] = _host_summary(host_diag)
+    report["failure"] = {
+        "category": "preflight_failed",
+        "type": "ProofError",
+        "message": f"Preflight checks failed: {', '.join(preflight['failed_checks'])}",
+    }
+    report["duration_seconds"] = monotonic_fn() - start
+    config.out_dir.joinpath("report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    emit_log_evidence(config.out_dir, max_bytes=config.transport_max_bytes, stream=stream)
+    return 1, report
+
+
 def run_proof(
     config: ProofConfig,
     adb_device_fn=None,
@@ -458,21 +764,9 @@ def run_proof(
     dev_adb = adb_device_fn or (lambda *a: _default_adb(config.serial, config.adb_timeout_seconds, *a))
     glob_adb = adb_global_fn or (lambda *a: _default_adb_global(config.adb_timeout_seconds, *a))
 
-    events: list[dict] = []
-    diagnostic_errors: dict[str, str] = {}
-    report: dict = {
-        "schema_version": 1,
-        "execution_id": config.execution_id,
-        "project_id": "standalone-journey-fixture",
-        "source_revision": config.source_revision,
-        "backend": "github-actions",
-        "device": {"serial": config.serial, "api": 35},
-        "boot_timeout_seconds": config.boot_timeout_seconds,
-        "events": events,
-        "status": "running",
-        "limitations": ["Automated CI only", "Screenshots omitted from public workflow logs"],
-        "diagnostic_errors": diagnostic_errors,
-    }
+    report = _base_report(config)
+    events: list[dict] = report["events"]
+    diagnostic_errors: dict[str, str] = report["diagnostic_errors"]
 
     def hierarchy() -> bytes:
         dev_adb("shell", "uiautomator", "dump", "/sdcard/window.xml")
@@ -577,14 +871,17 @@ def run_proof(
         try:
             host_diag = collect_host_diagnostics(config, run_cmd=run_cmd)
             config.out_dir.joinpath("host_diagnostics.json").write_text(json.dumps(host_diag, indent=2), encoding="utf-8")
-            report["host_diagnostics_summary"] = {
-                "emulator_args": host_diag.get("emulator_args"),
-                "accel_check": host_diag.get("accel_check"),
-                "kvm": host_diag.get("kvm"),
-                "probe_errors": host_diag.get("errors"),
-            }
+            report["host_diagnostics_summary"] = _host_summary(host_diag)
         except Exception as exc:
             diagnostic_errors["host_diagnostics"] = f"{type(exc).__name__}: {exc}"
+
+        try:
+            if config.preflight_path.is_file():
+                preflight_data = json.loads(config.preflight_path.read_text(encoding="utf-8"))
+                report["preflight"] = preflight_data
+                config.out_dir.joinpath("preflight.json").write_text(json.dumps(preflight_data, indent=2), encoding="utf-8")
+        except Exception as exc:
+            diagnostic_errors["preflight"] = f"{type(exc).__name__}: {exc}"
 
         try:
             if config.emulator_log_path.is_file():
@@ -623,9 +920,21 @@ def run_proof(
     return exit_status, report
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint for CI execution."""
+    parser = argparse.ArgumentParser(description="DroidLab Android proof journey runner")
+    parser.add_argument("--preflight-only", action="store_true", help="Validate environment before launching emulator")
+    args = parser.parse_args(argv)
     config = ProofConfig.from_env()
+    if args.preflight_only:
+        status, result = run_preflight_mode(config)
+        if status != 0:
+            failure = result.get("failure") or {}
+            print(f"Preflight failed: {failure.get('message', 'unknown preflight failure')}", file=sys.stderr)
+        else:
+            print("Preflight passed: all emulator readiness checks succeeded", flush=True)
+        return status
+
     status, report = run_proof(config)
     if status != 0:
         failure = report.get("failure") or {}
