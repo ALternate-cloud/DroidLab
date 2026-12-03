@@ -252,4 +252,54 @@ Preserved Run 6 evidence: `docs/evidence/phase2-sixth-report.json`, `docs/eviden
 | Application cleanup & emulator teardown | **Succeeded cleanly** (`app_cleanup.succeeded: true`, `emulator_process` pid `3325` terminated with `exit_code: 0`, `teardown.succeeded: true`) |
 | Restrictions verified | `ubuntu-24.04` runner, `0` artifact uploads, bounded log transport, no paid services, no credentials exposed |
 
-Preserved Run 7 evidence: `docs/evidence/phase2-seventh-report.json`, `docs/evidence/phase2-seventh-host-diagnostics.json`, `docs/evidence/phase2-seventh-preflight.json`, `docs/evidence/phase2-seventh-emulator.txt`, `docs/evidence/phase2-seventh-logcat.txt`, `docs/evidence/phase2-seventh-before.xml`, `docs/evidence/phase2-seventh-after.xml`, `docs/evidence/phase2-seventh-build.txt`, `docs/evidence/phase2-seventh-before.png`, `docs/evidence/phase2-seventh-after.png`. No eighth run was dispatched. Phase 2 remains incomplete pending independent `synthetic-apk` hosted validation and downloadable workflow artifact retrieval.
+Preserved Run 7 evidence: `docs/evidence/phase2-seventh-report.json`, `docs/evidence/phase2-seventh-host-diagnostics.json`, `docs/evidence/phase2-seventh-preflight.json`, `docs/evidence/phase2-seventh-emulator.txt`, `docs/evidence/phase2-seventh-logcat.txt`, `docs/evidence/phase2-seventh-before.xml`, `docs/evidence/phase2-seventh-after.xml`, `docs/evidence/phase2-seventh-build.txt`, `docs/evidence/phase2-seventh-before.png`, `docs/evidence/phase2-seventh-after.png`, `docs/evidence/phase2-seventh-manifest.json`. No eighth run was dispatched under that authorization.
+
+## Run 8: Independent prebuilt APK hosted validation (2026-12-03)
+
+- **Workflow**: `droidlab-execute.yml` (`DroidLab execution backend`)
+- **Workflow run URL**: `https://github.com/ALternate-cloud/DroidLab/actions/runs/47077592082` (`workflow_run_id`: `47077592082`)
+- **Dispatch method**: DroidLab CLI (`import fixtures/apk/synthetic-hello.apk` -> project `f7c07760-dd70-43ef-a902-d8fcde7d9ff4`; `run ... --backend github-actions --workflow droidlab-execute.yml --project-source synthetic-apk --repository https://github.com/ALternate-cloud/DroidLab --revision c1301e4849aa7b5fd03b9648177936eb026bef49 --device-api 35 --device-abi x86_64 --device-profile default --evidence-transport synthetic_fixture_log --authorize`)
+- **Execution ID**: `0b2b68b4-f204-422b-a3da-76baa8af11b7`
+- **Source & workflow commit SHA**: `c1301e4849aa7b5fd03b9648177936eb026bef49`
+- **Runner / duration / conclusion**: `ubuntu-24.04`, `127.84s` (`2m 17s` job wall clock), **`success`** (exit code `0`)
+
+### Preflight, no-build enforcement & bundle implementation verified
+
+1. **Prebuilt APK preflight (`fixtures/apk/synthetic-hello.apk`)**: `8611` bytes, SHA-256 `fa3901ec56d64544b85790afab8413a847bf0351338242951ffc0c4507146074`, `org.droidlab.syntheticapk` / `org.droidlab.syntheticapk.MainActivity`, `minSdkVersion=23`, `targetSdkVersion=35`, ABI mode `universal` (`abi_compatible=true`). `apksigner verify` passed (`v1=true`, `v2=true`, `v3=true`; local signer check `CN=DroidLabSynthetic`, cert SHA-256 `a25fc0f147be39a609b68e05b7c575ef82d901bff3e2dc6b1b2ea92dfeed3d11`).
+2. **No-build enforcement (`droidlab/apk_runner.py`, `tools/cloud_execute.py`)**: Verified `build.status: "not_run"` (`variant: null`, `module: null`, `log_ref: null`, `logs.build: null`), pre-install SHA-256 verification before `adb install`, and refined UI selector `Selector(text="Synthetic APK ready", class_name="android.widget.TextView", enabled=True)`.
+3. **Local evidence ZIP bundle (`droidlab/evidence.py`, `droidlab/__main__.py`)**: Added `export_evidence_zip()` and `droidlab evidence --bundle-zip` packaging `manifest.json`, screenshots, UI hierarchies, `logcat.txt`, `host_diagnostics.json`, `preflight.json`, `report.json`, `emulator.txt`, `checksums.json`, and `SHA256SUMS.txt` with ZIP + SHA-256 verification.
+
+### Stage-by-stage observed results
+
+| Stage | Result |
+|---|---|
+| Local regression suite | **82 passed, 0 failed, 0 skipped** |
+| CLI import & authorized dispatch | Passed (project `f7c07760-dd70-43ef-a902-d8fcde7d9ff4`, execution `0b2b68b4-f204-422b-a3da-76baa8af11b7`, correlated run `47077592082`) |
+| Workflow & checkout revision checks | Passed (`workflow_revision` and `actual_source_revision` verified as `c1301e4849aa7b5fd03b9648177936eb026bef49`) |
+| Build stage | **`not_run`** (no Gradle, javac, or replacement APK) |
+| APK checksum, metadata & signature | **Passed** (`8611` bytes, SHA-256 `fa3901ec56d64544b85790afab8413a847bf0351338242951ffc0c4507146074`, `apksigner` `v1`/`v2`/`v3` valid) |
+| Emulator readiness & Android 35 boot | Passed (`emulator 37.3.10.0`, `sys.boot_completed=1`, ADB state `device`) |
+| APK install, launch & foreground verification | **Passed** (`Performing Incremental Install` / `Success`; `org.droidlab.syntheticapk/.MainActivity` PID `2610`; affirmative foreground check succeeded on attempt `1`) |
+| UI assertion (`Synthetic APK ready`) | **Passed** (unambiguous `TextView` `"Synthetic APK ready"` in `before.xml`/`after.xml`; ActionBar title `"DroidLab Synthetic APK"`) |
+| Screenshot capture & validation | **Passed** (`before.png` & `after.png`: `9280` bytes each, valid 8-bit RGBA `320x640` PNGs, `6` chunks, `819840` decoded bytes, SHA-256 `44e2662d3dff385550c94e4ed6bfd57014c129e4491d217e6b5cce722e6be766`) |
+| Timestamped `logcat` & UI hierarchy | **Passed** (`logcat.txt` `23,724` bytes; `before.xml` & `after.xml` `2548` bytes each) |
+| Evidence manifest & SQLite persistence | **Passed** (`schemas/evidence-v1.json` Draft 2020-12 validation passed; SQLite execution `0b2b68b4-f204-422b-a3da-76baa8af11b7` persisted as `succeeded` / run `47077592082`) |
+| Local ZIP evidence bundle | **Passed** (`phase2-eighth-bundle.zip`: `31,330` bytes, `12` verified files, ZIP SHA-256 `c000eeac5dfeb25ad05f3b56d18a00658a8041bf36bae92edb8fb287c0c02c25`, proposed local alternative only) |
+| Application cleanup & emulator teardown | **Succeeded cleanly** (`app_cleanup.succeeded: true`, `emulator_process` pid `2944` terminated with `exit_code: 0`, `teardown.succeeded: true`) |
+| Restrictions verified | `ubuntu-24.04` runner, `0` GitHub Actions artifact uploads, no paid services, no private APK transfers, no public ADB, no credentials exposed |
+
+### Phase 2 final acceptance summary (2026-12-03)
+
+- **Project milestones**:
+  - **Phase 1**: **Completed.**
+  - **Phase 2**: **Accepted within the documented synthetic-fixture batch execution scope** (`ALternate-cloud/DroidLab`, `ubuntu-24.04`, API `35` `x86_64`, `default` profile, approved fixtures `journey-fixture`, `gradle-hello`, `synthetic-apk`).
+  - **Evidence transport amendment**: **Approved.** Replaces mandatory GitHub Actions workflow artifact uploads for the current synthetic-fixture scope with transport-independent retrieval: bounded synthetic-fixture log transport, SHA-256 integrity checks, actual PNG decoding and validation, versioned v1 manifests (`schemas/evidence-v1.json`), and local downloadable ZIP export (`export_evidence_zip`, `droidlab evidence --bundle-zip`) with verified internal checksums. GitHub Actions artifact storage remains optional and disabled (`DisabledArtifactTransport`) pending billing and security verification. Public transport of private screenshots, arbitrary APKs, or sensitive application data remains disallowed.
+  - **Phase 0 live feasibility qualification (`FEASIBILITY.md`)**: **Still open.**
+  - **Phase 3 (interactive streaming)**: **Pending authorization and feasibility testing.**
+- **Accepted hosted runs**:
+  - **Run 5 (Standalone Android Journey — `journey-fixture`)**: [`47064358050`](https://github.com/ALternate-cloud/DroidLab/actions/runs/47064358050), commit `b3bfab0c62d56a48c62b4e0949d5ce2ff176bf18`, duration `2m 40s`.
+  - **Run 7 (Native Gradle Build + Execution — `gradle-hello`)**: [`47074830202`](https://github.com/ALternate-cloud/DroidLab/actions/runs/47074830202), execution `c524f212-b2a5-4ed6-a462-232df1e916be`, commit `1f7d8d1cc026cff0936109dbcdb770316f48ca82`, duration `2m 58s`.
+  - **Run 8 (Independent Prebuilt APK Execution — `synthetic-apk`)**: [`47077592082`](https://github.com/ALternate-cloud/DroidLab/actions/runs/47077592082), execution `0b2b68b4-f204-422b-a3da-76baa8af11b7`, commit `c1301e4849aa7b5fd03b9648177936eb026bef49`, duration `2m 17s`.
+- **Capability boundary**: Validated hosted capabilities cover `standalone_android_journey`, `native_gradle_fixture_build_and_execution`, `independent_synthetic_apk_execution`, `ui_automation`, `screenshot_and_log_retrieval`, and `local_evidence_export`. Remaining unsupported capabilities are `private_apk_cloud_transfer`, `arbitrary_hosted_projects`, `github_artifact_uploads`, `live_interactive_streaming`, `real_time_remote_input`, and `persistent_cloud_android_sessions`.
+
+Preserved Run 8 evidence: `docs/evidence/phase2-eighth-report.json`, `docs/evidence/phase2-eighth-host-diagnostics.json`, `docs/evidence/phase2-eighth-preflight.json`, `docs/evidence/phase2-eighth-emulator.txt`, `docs/evidence/phase2-eighth-logcat.txt`, `docs/evidence/phase2-eighth-before.xml`, `docs/evidence/phase2-eighth-after.xml`, `docs/evidence/phase2-eighth-before.png`, `docs/evidence/phase2-eighth-after.png`, `docs/evidence/phase2-eighth-manifest.json`, and `docs/evidence/phase2-eighth-bundle.zip`. No ninth run was dispatched.

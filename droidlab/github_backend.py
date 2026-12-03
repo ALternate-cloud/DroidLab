@@ -93,33 +93,47 @@ class GitHubActionsBackend:
         return out
 
     def capabilities(self) -> dict:
-        """Report explicitly verified vs local-only vs unsupported operations."""
+        """Report backend-scoped validated hosted capabilities, local export, and unsupported items."""
         return {
             "schema_version": 1,
             "backend_id": self.backend_id,
             "kind": self.kind,
+            "scope": {
+                "runner": "ubuntu-24.04",
+                "repository": DEFAULT_ALLOWED_REPOS[0],
+                "workflow": DEFAULT_WORKFLOW,
+                "device": dict(SUPPORTED_HOSTED_DEVICE),
+                "approved_project_sources": list(ALLOWED_PROJECT_SOURCES),
+                "phase": "phase2_accepted_synthetic_fixture_batch",
+            },
             "supported_operations": ["build", "run"],
             "supported_device": dict(SUPPORTED_HOSTED_DEVICE),
             "approved_workflows": list(self.allowed_workflows),
             "approved_project_sources": list(ALLOWED_PROJECT_SOURCES),
-            "validated_hosted": ["standalone_fixture_proof"],
-            "implemented_local_mock_only": [
-                "droidlab_execute_workflow_routing",
-                "gradle_hello_build_and_run",
-                "synthetic_apk_independent_run",
-                "unique_execution_correlation",
-                "bounded_log_evidence_decoding",
+            "validated_hosted": [
+                "standalone_android_journey",
+                "native_gradle_fixture_build_and_execution",
+                "independent_synthetic_apk_execution",
+                "ui_automation",
+                "screenshot_and_log_retrieval",
+                "local_evidence_export",
             ],
+            "validated_runs": {
+                "standalone_android_journey": "47064358050",
+                "native_gradle_fixture": "47074830202",
+                "independent_synthetic_apk": "47077592082",
+            },
             "unsupported": [
-                "artifact_uploads",
-                "private_apk_upload",
-                "arbitrary_private_repository_dispatch",
-                "legacy_android_proof_workflow_dispatch",
-                "interactive_streaming",
-                "persistent_runners",
+                "private_apk_cloud_transfer",
+                "arbitrary_hosted_projects",
+                "github_artifact_uploads",
+                "live_interactive_streaming",
+                "real_time_remote_input",
+                "persistent_cloud_android_sessions",
             ],
             "transports": {
                 "bounded_log": True,
+                "local_zip_bundle": True,
                 "github_artifacts": False,
             },
         }

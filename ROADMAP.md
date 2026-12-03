@@ -12,15 +12,16 @@ Phase 0 received conditional approval. Live qualification remains open under the
 
 ## Subsequent evidence gates
 
-| Phase | Evidence required |
+| Phase | Status & Evidence |
 |---|---|
-| 2 · CI | A real native build and independent APK run with boot, install, launch, screenshots, logs and bounded teardown |
-| 3 · Interactive | Passing live trial with measured latency, client resources and disconnect recovery |
-| 4 · Studio | Reproducible journeys, baseline comparison and measured findings across profiles |
-| 5 · Frameworks | Build and launch a representative project per supported adapter |
-| 6 · Dashboard | Complete multi-project build, inspect, compare and performance workflows through the UI |
-| 7 · Agents | CLI and permission-scoped MCP complete a bounded build-test-inspect-retest loop |
-| 8 · Distribution | Clean Linux install, recovery tests, cache limits and end-to-end resource measurements |
+| 1 · Universal Core | **Completed.** Validated local import, read-only inspection, SQLite state, and schema contracts. |
+| 2 · CI Batch Execution | **Accepted (synthetic-fixture batch scope).** Real standalone Android journey (Run 5 `47064358050`), native Gradle build & run (Run 7 `47074830202`), and independent prebuilt APK run (Run 8 `47077592082`) passed on `ubuntu-24.04` API 35 `x86_64`. Evidence transport amended to bounded synthetic-fixture retrieval + local ZIP export (`phase2-eighth-bundle.zip`); GitHub Actions artifact uploads remain disabled pending billing/security verification. |
+| 3 · Interactive | **Pending authorization & Phase 0 live feasibility qualification (`FEASIBILITY.md`).** Requires passing live trial with measured latency (`<= 200 ms` p95 at 720p/24 FPS), client RSS (`< 500 MiB`), and disconnect recovery. |
+| 4 · Studio | Planned (pending Phase 3): Reproducible journeys, baseline comparison and measured findings across profiles |
+| 5 · Frameworks | Planned: Build and launch a representative project per supported adapter |
+| 6 · Dashboard | Planned: Complete multi-project build, inspect, compare and performance workflows through the UI |
+| 7 · Agents | Planned: CLI and permission-scoped MCP complete a bounded build-test-inspect-retest loop |
+| 8 · Distribution | Planned: Clean Linux install, recovery tests, cache limits and end-to-end resource measurements |
 
 ## Phase 1 review decision and Phase 2 entry
 
@@ -28,6 +29,6 @@ Phase 0 received conditional approval. The universal inspection core is authoriz
 
 Acceptance requires a successful run URL at a recorded commit, runner image and SDK/tool versions, device API/ABI/profile and explicit serial, APK checksum, successful install and launcher start, foreground activity verification, an actual viewable PNG of the launched sample, timestamped logcat, exit statuses and downloadable artifacts. Record run duration and teardown. Fail on boot timeout, failed install, wrong foreground activity, missing evidence or upload failure. Limit the job to 30 minutes, one emulator and short artifact retention. Track the live KVM trial separately under FEASIBILITY.md.
 
-## Phase 2 authorization
+## Phase 2 authorization and closure
 
-Phase 1 is approved. Phase 2 starts with the mandatory emulator execution milestone. PHASE2_RESULTS.md records the repository and budget boundary. Obtain the authorized repository target before publishing workflow or fixture changes. Complete and retrieve real execution evidence before expanding the backend architecture.
+Phase 1 is **completed**. Phase 2 is **accepted within the documented synthetic-fixture batch execution scope** (`ALternate-cloud/DroidLab`, `ubuntu-24.04`, API `35`, `x86_64`, `default` profile, approved fixtures `journey-fixture`, `gradle-hello`, and `synthetic-apk`). Under the approved Phase 2 evidence transport amendment, transport-independent bounded retrieval (SHA-256 verification, decoded PNG validation, versioned v1 manifests, and local downloadable ZIP bundle export via `droidlab evidence --bundle-zip`) fulfills evidence delivery for approved synthetic fixtures while GitHub Actions artifact uploads (`DisabledArtifactTransport`), arbitrary hosted project builds, private/arbitrary APK cloud transfer (`unsafe_transfer`), and interactive streaming remain disabled/unsupported. Phase 0 live KVM feasibility qualification (`FEASIBILITY.md`) remains open, and Phase 3 awaits explicit authorization and live feasibility testing. See `PHASE2_RESULTS.md`.

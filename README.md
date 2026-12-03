@@ -1,16 +1,17 @@
 # DroidLab
 
-Phase 1 provides a Linux Python 3.11+ CLI for importing and inspecting Android sources and APKs. Run it from this checkout. Runtime dependencies use the Python standard library. APK inspection additionally needs Android SDK Build Tools with aapt2.
+DroidLab is a Linux Python 3.11+ CLI for inspecting Android projects and running bounded batch Android executions. Runtime dependencies use the Python standard library; APK inspection needs Android SDK Build Tools (`aapt2` and `apksigner`), and schema validation in tests uses `jsonschema`.
 
 ```bash
 python3 -m droidlab doctor
-python3 -m droidlab import fixtures/native/root-groovy
-python3 -m droidlab import fixtures/native/nested-kotlin
+python3 -m droidlab import fixtures/native/gradle-hello
+python3 -m droidlab import fixtures/apk/synthetic-hello.apk
 python3 -m droidlab list
 python3 -m droidlab inspect PROJECT_ID
-python3 -m droidlab import /path/to/application.apk
-python3 -m droidlab import https://github.com/OWNER/REPOSITORY --revision FULL_COMMIT_SHA
 python3 -m droidlab capabilities
+python3 -m droidlab capabilities --backend github-actions
+python3 -m droidlab run PROJECT_ID --backend github-actions --repository https://github.com/OWNER/REPOSITORY --revision FULL_COMMIT_SHA --dry-run
+python3 -m droidlab evidence EXECUTION_ID --out-dir ./evidence --bundle-zip ./evidence.zip
 ```
 
 Use the global option `--state /private/directory` before the command to isolate a workspace. The default is `$XDG_STATE_HOME/droidlab`, falling back to `~/.local/state/droidlab`. State directories must be owned by the current user with mode 0700. SQLite transactions protect metadata and duplicate imports. Source paths are referenced and metadata is captured at import time. Inspect reads that saved snapshot. Source edits require a new source location for another import in this phase.
@@ -25,7 +26,11 @@ APK inspection uses a bounded private copy, aapt2 badging, SHA-256 and a timeout
 
 Doctor reports available executables and platform files in the current process environment. A tool's presence does not prove that it runs, that SDK licenses are accepted, or that an emulator can boot. KVM access inside a sandbox can differ from host access.
 
-Execution interfaces describe batch backends, device requests, sessions, events, visual evidence, test results and performance measurements. The current capability response marks execution operations unsupported. Device screenshots, interaction and cloud execution await implemented backends.
+Phase 1 inspection (`capabilities`) remains backward-compatible and `inspection_only` for unrestricted arbitrary projects. Backend-scoped `capabilities --backend github-actions` reflects Phase 2 acceptance within the approved synthetic-fixture batch scope (`ubuntu-24.04`, Android API `35` `x86_64`, `default` profile, repository `ALternate-cloud/DroidLab`):
+
+- **Validated hosted capabilities**: standalone Android journey (Run 5), native Gradle fixture build & execution (Run 7), independent synthetic APK execution without build (Run 8), UI automation & foreground checks, bounded screenshot & timestamped log retrieval, and local verified ZIP evidence export (`--bundle-zip`).
+- **Unsupported capabilities**: private APK cloud transfer (`unsafe_transfer`), arbitrary hosted projects/repositories, GitHub Actions artifact uploads (`DisabledArtifactTransport`), live interactive streaming, real-time remote input, and persistent cloud Android sessions.
+- **Project status**: Phase 1 **Completed**; Phase 2 **Accepted (synthetic-fixture batch scope with amended transport-independent evidence retrieval)**; Phase 0 live feasibility qualification (`FEASIBILITY.md`) **Open**; Phase 3 **Pending authorization and feasibility testing**.
 
 ## Verification
 
@@ -35,6 +40,6 @@ python3 -m venv /tmp/droidlab-tests
 /tmp/droidlab-tests/bin/python -m unittest discover -v
 ```
 
-The schema tests require jsonschema. SDK integration tests require aapt2 and an installed platform android.jar. Tests report skips when those prerequisites are absent. Two standalone source fixtures exercise root Groovy and nested Kotlin DSL layouts. The APK fixture recipe is in `tests/fixtures/apk/README.md`. Its manifest-only APK supports inspection tests.
+The schema tests require `jsonschema`. SDK integration tests require `aapt2` and an installed platform `android.jar` (`apksigner` is used for signature verification). Source fixtures cover `fixtures/native/root-groovy`, `fixtures/native/nested-kotlin`, `fixtures/native/gradle-hello`, `fixtures/journey`, and prebuilt `fixtures/apk/synthetic-hello.apk`.
 
-See `docs/PHASE1_RESULTS.md` for execution evidence and limitations. The mandatory first Phase 2 milestone in ROADMAP.md defines the bounded Actions emulator run and acceptance criteria.
+See `docs/PHASE1_RESULTS.md`, `PHASE2_RESULTS.md`, `ROADMAP.md`, and `FEASIBILITY.md` for verified evidence, scope boundaries, and Phase 3 readiness criteria.

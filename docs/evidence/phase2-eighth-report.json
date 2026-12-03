@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "execution_id": "0b2b68b4-f204-422b-a3da-76baa8af11b7",
+  "project_id": "synthetic-apk",
+  "expected_source_revision": "c1301e4849aa7b5fd03b9648177936eb026bef49",
+  "expected_workflow_revision": "c1301e4849aa7b5fd03b9648177936eb026bef49",
+  "workflow_revision": "c1301e4849aa7b5fd03b9648177936eb026bef49",
+  "actual_source_revision": "c1301e4849aa7b5fd03b9648177936eb026bef49",
+  "source_revision": "c1301e4849aa7b5fd03b9648177936eb026bef49",
+  "operation": "run",
+  "backend": "github-actions",
+  "device": {
+    "serial": "emulator-5554",
+    "api": 35,
+    "abi": "x86_64",
+    "profile": "default"
+  },
+  "events": [
+    {
+      "timestamp": "2026-12-03T09:36:02.415314Z",
+      "stage": "workflow_verify",
+      "passed": true,
+      "assertion": "verified c1301e4849aa7b5fd03b9648177936eb026bef49"
+    },
+    {
+      "timestamp": "2026-12-03T09:36:02.416921Z",
+      "stage": "checkout_verify",
+      "passed": true,
+      "assertion": "verified c1301e4849aa7b5fd03b9648177936eb026bef49"
+    },
+    {
+      "timestamp": "2026-12-03T09:36:06.619950Z",
+      "stage": "apk_verify",
+      "passed": true,
+      "assertion": "verified fa3901ec56d64544b85790afab8413a847bf0351338242951ffc0c4507146074"
+    },
+    {
+      "timestamp": "2026-12-03T09:36:06.619965Z",
+      "stage": "apk_signature_verify",
+      "passed": true,
+      "assertion": "verified apksigner"
+    },
+    {
+      "timestamp": "2026-12-03T09:37:49.044054Z",
+      "stage": "boot",
+      "passed": true,
+      "assertion": "sys.boot_completed=1"
+    },
+    {
+      "timestamp": "2026-12-03T09:37:56.400008Z",
+      "stage": "install",
+      "passed": true,
+      "assertion": "installed org.droidlab.syntheticapk"
+    },
+    {
+      "timestamp": "2026-12-03T09:37:58.203754Z",
+      "stage": "launch",
+      "passed": true,
+      "assertion": "launched org.droidlab.syntheticapk/.MainActivity pid=2610"
+    },
+    {
+      "timestamp": "2026-12-03T09:37:58.508804Z",
+      "stage": "foreground_verify",
+      "passed": true,
+      "assertion": "foreground=org.droidlab.syntheticapk (attempts=1)"
+    },
+    {
+      "timestamp": "2026-12-03T09:38:02.103378Z",
+      "stage": "before_capture",
+      "passed": true,
+      "assertion": "captured before.xml and before.png"
+    },
+    {
+      "timestamp": "2026-12-03T09:38:04.336786Z",
+      "stage": "ui_assertion",
+      "passed": true,
+      "assertion": "Synthetic APK ready"
+    },
+    {
+      "timestamp": "2026-12-03T09:38:06.910285Z",
+      "stage": "after_capture",
+      "passed": true,
+      "assertion": "captured after.xml and after.png"
+    }
+  ],
+  "status": "passed",
+  "build": {
+    "status": "not_run",
+    "variant": null,
+    "module": null,
+    "log_ref": null
+  },
+  "teardown": {
+    "attempted": true,
+    "succeeded": true,
+    "errors": []
+  },
+  "limitations": [
+    "Automated CI only",
+    "Bounded log transport; no GitHub Actions artifact uploads"
+  ],
+  "signature": {
+    "verified": true,
+    "schemes": {
+      "v1": true,
+      "v2": true,
+      "v3": true
+    },
+    "signer_dn": null,
+    "signer_sha256": null
+  },
+  "apk": {
+    "sha256": "fa3901ec56d64544b85790afab8413a847bf0351338242951ffc0c4507146074",
+    "size_bytes": 8611,
+    "package": "org.droidlab.syntheticapk",
+    "launch_activity": "org.droidlab.syntheticapk.MainActivity",
+    "min_sdk": 23,
+    "target_sdk": 35,
+    "native_abis": [],
+    "abi_compatible": true,
+    "abi_mode": "universal"
+  },
+  "preflight": {
+    "passed": true,
+    "failed_checks": [],
+    "checks": {
+      "sdk_paths": {
+        "ok": true,
+        "detail": "All SDK directories present"
+      },
+      "executables": {
+        "ok": true,
+        "detail": "All required executables found"
+      },
+      "native_libraries": {
+        "ok": true,
+        "missing_libraries": [],
+        "emulator_version_rc": 0,
+        "detail": "Native libraries and emulator -version verified"
+      },
+      "avd_visibility": {
+        "ok": true,
+        "avd_home": "/tmp/proof/avd",
+        "ini_exists": true,
+        "avd_dir_exists": true,
+        "listed_avds": [
+          "proof"
+        ],
+        "detail": "AVD 'proof' visible in /tmp/proof/avd"
+      },
+      "system_image": {
+        "ok": true,
+        "configured": "system-images;android-35;google_apis;x86_64",
+        "detail": "System image source.properties verified"
+      },
+      "kvm": {
+        "ok": true,
+        "detail": "KVM device R/W and -accel-check succeeded"
+      },
+      "resources": {
+        "ok": true,
+        "mem_available_kb": 15018088,
+        "tmp_free_bytes": 89930059776,
+        "sdk_free_bytes": 89930059776,
+        "detail": "Memory and disk thresholds satisfied"
+      },
+      "adb_server": {
+        "ok": true,
+        "detail": "List of devices attached"
+      }
+    }
+  },
+  "boot": {
+    "booted": true,
+    "device_state": "device",
+    "last_boot_prop": {
+      "ok": true,
+      "value": "1"
+    }
+  },
+  "install": "Serving...\nAll files should be loaded. Notifying the device.\nPerforming Incremental Install\nSuccess\nInstall command complete in 1957 ms\n",
+  "foreground_activity": "org.droidlab.syntheticapk/.MainActivity",
+  "foreground": {
+    "verified": true,
+    "foreground_ok": true,
+    "attempts": 1,
+    "package": "org.droidlab.syntheticapk",
+    "observed": {
+      "mCurrentFocus": "org.droidlab.syntheticapk",
+      "mFocusedApp": "org.droidlab.syntheticapk",
+      "topResumedActivity": "org.droidlab.syntheticapk",
+      "ResumedActivity": "org.droidlab.syntheticapk"
+    }
+  },
+  "pid": "2610",
+  "assertions": [
+    {
+      "timestamp": "2026-12-03T09:38:04.336786Z",
+      "stage": "ui_assertion",
+      "passed": true,
+      "assertion": "Synthetic APK ready"
+    }
+  ],
+  "app_cleanup": {
+    "attempted": true,
+    "succeeded": true,
+    "errors": []
+  },
+  "emulator_process": {
+    "pid": 2944,
+    "state": "terminated",
+    "exit_code": 0
+  },
+  "duration_seconds": 127.83981732000001
+}

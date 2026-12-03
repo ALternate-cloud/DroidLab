@@ -874,3 +874,33 @@ class Phase2BIntegrationTests(unittest.TestCase):
             names = set(zf.namelist())
             for expected in ("manifest.json", "checksums.json", "SHA256SUMS.txt", "before.png", "after.png", "before.xml", "after.xml", "logcat.txt", "host_diagnostics.json", "preflight.json", "report.json"):
                 self.assertIn(expected, names)
+
+    def test_phase2_closure_capability_reporting(self):
+        caps = GitHubActionsBackend().capabilities()
+        self.assertEqual(caps["scope"]["runner"], "ubuntu-24.04")
+        self.assertEqual(caps["scope"]["device"], {"api": 35, "abi": "x86_64", "profile": "default"})
+        self.assertEqual(
+            caps["validated_hosted"],
+            [
+                "standalone_android_journey",
+                "native_gradle_fixture_build_and_execution",
+                "independent_synthetic_apk_execution",
+                "ui_automation",
+                "screenshot_and_log_retrieval",
+                "local_evidence_export",
+            ],
+        )
+        self.assertEqual(
+            caps["unsupported"],
+            [
+                "private_apk_cloud_transfer",
+                "arbitrary_hosted_projects",
+                "github_artifact_uploads",
+                "live_interactive_streaming",
+                "real_time_remote_input",
+                "persistent_cloud_android_sessions",
+            ],
+        )
+        self.assertTrue(caps["transports"]["bounded_log"])
+        self.assertTrue(caps["transports"]["local_zip_bundle"])
+        self.assertFalse(caps["transports"]["github_artifacts"])

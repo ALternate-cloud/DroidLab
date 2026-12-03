@@ -1,0 +1,153 @@
+--------- beginning of main
+12-03 09:38:06.253 I/resolv  (  357): res_nsend: used send_dg 177 terrno: 0
+12-03 09:38:06.253 I/resolv  (  357): doQuery: rcode=0, ancount=5, return value=177
+12-03 09:38:06.256 I/resolv  (  357): res_nsend: used send_dg 273 terrno: 0
+12-03 09:38:06.256 I/resolv  (  357): doQuery: rcode=0, ancount=7, return value=273
+12-03 09:38:06.262 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.inputmethod.TrackpadTouchGestureSettingsController
+12-03 09:38:06.262 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.inputmethod.TrackpadTapToClickPreferenceController
+12-03 09:38:06.262 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.inputmethod.TrackpadReverseScrollingPreferenceController
+12-03 09:38:06.262 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.inputmethod.TrackpadBottomPreferenceController
+12-03 09:38:06.262 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.inputmethod.TrackpadTapDraggingPreferenceController
+12-03 09:38:06.262 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.inputmethod.TrackpadPointerSpeedPreferenceController
+12-03 09:38:06.262 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.inputmethod.TouchGesturesButtonPreferenceController
+12-03 09:38:06.262 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.regionalpreferences.TemperatureUnitController
+12-03 09:38:06.262 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.regionalpreferences.FirstDayOfWeekController
+12-03 09:38:06.262 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.regionalpreferences.NumberingSystemController
+12-03 09:38:06.283 D/TrafficStats( 1173): tagSocket(243) with statsTag=0x30000407, statsUid=-1
+12-03 09:38:06.305 I/Icing   ( 1321): doRemovePackageData com.google.android.gms.supervision
+12-03 09:38:06.313 W/gle.android.gms( 1321): Long monitor contention with owner lowpool[0] (1459) at bfgz bfhb.f(java.lang.String)(:com.google.android.gms@242335041@24.23.35 (190800-646585959):12) waiters=0 in com.google.android.gms.appdatasearch.CorpusStatus bezv.O(bfhc, java.lang.String, java.lang.String) for 415ms
+12-03 09:38:06.319 W/NotificationScheduler( 1351): <DWB> Cannot reschedule growth notification, not scheduled.
+--------- beginning of system
+12-03 09:38:06.322 I/AppWidgetServiceImpl(  555): notifyProviderInheritance() 0
+12-03 09:38:06.324 D/BoundBrokerSvc( 1321): onUnbind: Intent { act=com.google.android.mobstore.service.START pkg=com.google.android.gms }
+12-03 09:38:06.351 I/GmsDebugLogger( 1321): [46] container:2423359190800
+12-03 09:38:06.362 I/ogle.android.as( 1422): Background concurrent mark compact GC freed 6713KB AllocSpace bytes, 16(832KB) LOS objects, 49% free, 7690KB/15MB, paused 377us,468us total 298.505ms
+12-03 09:38:06.362 W/BpBinder( 3227): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-03 09:38:06.363 W/ProcessState( 3227): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-03 09:38:06.365 I/netd    (  357): tetherGetStats() -> {[]} <1.81ms>
+12-03 09:38:06.366 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~rWQad3ey4rwhy-1b29lX0A==/com.android.chrome-IeyhUSDMPTd6aaW2sqIBAQ==/Chrome.apk' with 1 weak references
+12-03 09:38:06.366 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~XuSW4xelWHlvhWn7cLlTIA==/com.google.android.trichromelibrary_636771938-Rx7YD9OVzhlvEKUhqCtsGw==/TrichromeLibrary.apk' with 1 weak references
+12-03 09:38:06.366 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/SystemUIGoogle/SystemUIGoogle.apk' with 1 weak references
+12-03 09:38:06.366 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '/vendor/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_vendor.apk' with 1 weak references
+12-03 09:38:06.366 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '/product/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-03 09:38:06.367 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Drive/Drive.apk' with 1 weak references
+12-03 09:38:06.367 I/netd    (  357): bandwidthSetGlobalAlert(2097152) <0.10ms>
+12-03 09:38:06.368 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Maps/Maps.apk' with 1 weak references
+12-03 09:38:06.368 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Photos/Photos.apk' with 1 weak references
+12-03 09:38:06.368 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/WellbeingPrebuilt/WellbeingPrebuilt.apk' with 1 weak references
+12-03 09:38:06.369 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/YouTubeMusicPrebuilt/YouTubeMusicPrebuilt.apk' with 1 weak references
+12-03 09:38:06.369 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/CalendarGooglePrebuilt/CalendarGooglePrebuilt.apk' with 1 weak references
+12-03 09:38:06.369 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleContacts/GoogleContacts.apk' with 1 weak references
+12-03 09:38:06.369 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/PrebuiltDeskClockGoogle/PrebuiltDeskClockGoogle.apk' with 1 weak references
+12-03 09:38:06.369 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/Velvet/Velvet.apk' with 1 weak references
+12-03 09:38:06.370 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/SettingsIntelligenceGooglePrebuilt/SettingsIntelligenceGooglePrebuilt.apk' with 1 weak references
+12-03 09:38:06.370 W/ogle.android.as( 1422): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/YouTube/YouTube.apk' with 1 weak references
+12-03 09:38:06.377 I/SP.AiAi ( 1422): Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 6 pending: manifests:kg_collections_table-21051103 {W:C:I:l, bg}, manifests:text-classifier-annotator-272525175 {W:C:I:l, bg}, manifests:text-classifier-actions-1140547708 {W:C:I:l, bg}, manifests:text-classifier-langid-1941001461 {W:C:I:l, bg}, manifests:spelling_correction-22110320 {W:C:I:l, bg}, captions_i18n_v0_en-US:asr_en-US_v3003 @ {W:b:u:l, bg}
+12-03 09:38:06.382 I/AiAiTextClassifier( 1422): [VisualCortexAdapter]: provideRegistration: Registered Prominent Screen Entities for updates.
+12-03 09:38:06.384 I/hwservicemanager(  150): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-03 09:38:06.384 I/Gralloc4( 3227): mapper 4.x is not supported
+12-03 09:38:06.389 I/SyncIntentOperation( 1321): Handling the intent: Intent { act=com.google.gservices.intent.action.GSERVICES_CHANGED flg=0x1000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }. [CONTEXT service_id=80 ]
+12-03 09:38:06.411 W/Conscrypt( 1173): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-03 09:38:06.411 W/Conscrypt( 1173): 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@242335041@24.23.35 (190800-646585959):204)
+12-03 09:38:06.411 W/Conscrypt( 1173): 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@242335041@24.23.35 (190800-646585959):4)
+12-03 09:38:06.421 I/MobileDataHub( 1321): Scheduling periodic tasks
+12-03 09:38:06.430 W/MobileDataHub( 1321): [Service] appsupload-periodic periodic task disabled
+--------- beginning of kernel
+12-03 09:38:06.591 I/servicemanager(    0): Caller(pid=3227,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-03 09:38:06.435 D/PackageManager(  555): Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-03 09:38:06.435 D/PackageManager(  555): Clear ephemeral installer activity
+12-03 09:38:06.447 D/PackageManager(  555): Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-03 09:38:06.447 D/PackageManager(  555): Clear ephemeral installer activity
+12-03 09:38:06.453 W/.apps.wellbeing( 1351): Missing inline cache for boolean gzv.handleMessage(android.os.Message)
+12-03 09:38:06.471 I/MdiSyncModule( 1321): flag handling is skipping irrelevant intent.
+12-03 09:38:06.481 W/ndroid.settings( 1076): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleTTS/GoogleTTS.apk' with 1 weak references
+12-03 09:38:06.487 I/MS_Utils( 1321): version of com.google.android.apps.maps = 1067529190
+12-03 09:38:06.487 D/PackageManager(  555): Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-03 09:38:06.487 D/PackageManager(  555): Clear ephemeral installer activity
+12-03 09:38:06.490 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.regionalpreferences.RegionalFooterPreferenceController
+12-03 09:38:06.490 D/PackageManager(  555): Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-03 09:38:06.490 D/PackageManager(  555): Clear ephemeral installer activity
+12-03 09:38:06.494 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.regionalpreferences.RegionalFooterPreferenceController
+12-03 09:38:06.495 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.AutoBrightnessPreferenceController
+12-03 09:38:06.495 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.EvenDimmerPreferenceController
+12-03 09:38:06.495 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.security.screenlock.LockScreenPreferenceController
+12-03 09:38:06.495 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.FoldLockBehaviorPreferenceController
+12-03 09:38:06.495 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.ScreenTimeoutPreferenceController
+12-03 09:38:06.495 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.DarkUIPreferenceController
+12-03 09:38:06.495 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.ScreenSaverPreferenceController
+12-03 09:38:06.495 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.TextReadingFragmentForDisplaySettingsController
+12-03 09:38:06.495 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.gestures.SystemNavigationPreferenceController
+12-03 09:38:06.495 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.DisplayWhiteBalancePreferenceController
+12-03 09:38:06.495 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.NightDisplayPreferenceController
+12-03 09:38:06.500 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.AutoBrightnessPreferenceController
+12-03 09:38:06.500 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.EvenDimmerPreferenceController
+12-03 09:38:06.500 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.security.screenlock.LockScreenPreferenceController
+12-03 09:38:06.500 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.FoldLockBehaviorPreferenceController
+12-03 09:38:06.500 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.ScreenTimeoutPreferenceController
+12-03 09:38:06.500 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.DarkUIPreferenceController
+12-03 09:38:06.500 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.ScreenSaverPreferenceController
+12-03 09:38:06.500 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.TextReadingFragmentForDisplaySettingsController
+12-03 09:38:06.500 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.gestures.SystemNavigationPreferenceController
+12-03 09:38:06.500 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.DisplayWhiteBalancePreferenceController
+12-03 09:38:06.500 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.NightDisplayPreferenceController
+12-03 09:38:06.502 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.ColorModePreferenceController
+12-03 09:38:06.502 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.ContrastPreferenceController
+12-03 09:38:06.502 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.google.android.settings.touch.TouchSensitivitySettingsPreferenceController
+12-03 09:38:06.502 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.ColorModePreferenceController
+12-03 09:38:06.502 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.ContrastPreferenceController
+12-03 09:38:06.502 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.google.android.settings.touch.TouchSensitivitySettingsPreferenceController
+12-03 09:38:06.503 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.SmartAutoRotatePreferenceController
+12-03 09:38:06.503 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.DeviceStateAutoRotateOverviewController
+12-03 09:38:06.503 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.ScreenResolutionController
+12-03 09:38:06.503 E/ScreenResolutionController( 1076): No support
+12-03 09:38:06.503 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.PeakRefreshRatePreferenceController
+12-03 09:38:06.504 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.SmartAutoRotatePreferenceController
+12-03 09:38:06.504 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.DeviceStateAutoRotateOverviewController
+12-03 09:38:06.504 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.ScreenResolutionController
+12-03 09:38:06.505 E/ScreenResolutionController( 1076): No support
+12-03 09:38:06.505 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.display.PeakRefreshRatePreferenceController
+12-03 09:38:06.506 D/RefreshRatePrefCtr( 1076): DEFAULT_REFRESH_RATE : 60.0 mPeakRefreshRate : 60.0
+12-03 09:38:06.509 D/RefreshRatePrefCtr( 1076): DEFAULT_REFRESH_RATE : 60.0 mPeakRefreshRate : 60.0
+12-03 09:38:06.509 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.applications.specialaccess.notificationaccess.NotificationAccessScreenPreferenceController
+12-03 09:38:06.509 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningPreviewPreferenceController
+12-03 09:38:06.509 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningFontSizeController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningPresetController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningCustomController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningTypefaceController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningForegroundColorController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningForegroundOpacityController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningEdgeTypeController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningEdgeColorController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningBackgroundColorController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningBackgroundOpacityController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningWindowColorController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningWindowOpacityController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningFooterPreferenceController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.applications.specialaccess.notificationaccess.NotificationAccessScreenPreferenceController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningPreviewPreferenceController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningFontSizeController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningPresetController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningCustomController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningTypefaceController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningForegroundColorController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningForegroundOpacityController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningEdgeTypeController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningEdgeColorController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningBackgroundColorController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningBackgroundOpacityController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningWindowColorController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningWindowOpacityController
+12-03 09:38:06.510 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningFooterPreferenceController
+12-03 09:38:06.517 I/SystemUpdate( 1321): [Installation,ReceiverIntentOperation] Received intent: Intent { act=com.google.gservices.intent.action.GSERVICES_CHANGED flg=0x1000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-03 09:38:06.518 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.connecteddevice.audiosharing.AudioSharingPreferenceController
+12-03 09:38:06.518 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.connecteddevice.NfcAndPaymentFragmentController
+12-03 09:38:06.519 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.wfd.WifiDisplayPreferenceController
+12-03 09:38:06.519 D/PackageManager(  555): Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-03 09:38:06.519 D/PackageManager(  555): Clear ephemeral installer activity
+12-03 09:38:06.519 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.connecteddevice.audiosharing.AudioSharingPreferenceController
+12-03 09:38:06.519 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.connecteddevice.NfcAndPaymentFragmentController
+12-03 09:38:06.520 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.wfd.WifiDisplayPreferenceController
+12-03 09:38:06.520 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.connecteddevice.threadnetwork.ThreadNetworkFragmentController
+12-03 09:38:06.520 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.uwb.UwbPreferenceController
+12-03 09:38:06.520 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.connecteddevice.threadnetwork.ThreadNetworkFragmentController
+12-03 09:38:06.520 D/PrefCtrlListHelper( 1076): Could not find Context-only controller for pref: com.android.settings.uwb.UwbPreferenceController

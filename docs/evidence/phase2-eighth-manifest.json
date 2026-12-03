@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "execution_id": "0b2b68b4-f204-422b-a3da-76baa8af11b7",
+  "project_id": "f7c07760-dd70-43ef-a902-d8fcde7d9ff4",
+  "source_revision": "c1301e4849aa7b5fd03b9648177936eb026bef49",
+  "backend_id": "github-actions",
+  "workflow_run_id": "47077592082",
+  "status": "succeeded",
+  "transport": "bounded_log",
+  "build": {
+    "status": "not_run",
+    "variant": null,
+    "module": null,
+    "log_ref": null
+  },
+  "install": {
+    "status": "succeeded",
+    "exit_code": 0,
+    "output": "Serving...\nAll files should be loaded. Notifying the device.\nPerforming Incremental Install\nSuccess\nInstall command complete in 1957 ms\n"
+  },
+  "apk": {
+    "sha256": "fa3901ec56d64544b85790afab8413a847bf0351338242951ffc0c4507146074",
+    "size_bytes": 8611,
+    "package": "org.droidlab.syntheticapk",
+    "launch_activity": "org.droidlab.syntheticapk.MainActivity",
+    "min_sdk": 23,
+    "target_sdk": 35,
+    "native_abis": [],
+    "abi_compatible": true,
+    "abi_mode": "universal"
+  },
+  "device": {
+    "serial": "emulator-5554",
+    "api": 35,
+    "abi": "x86_64",
+    "profile": "default"
+  },
+  "toolchain": {
+    "emulator_version": "Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)",
+    "sdk_version": "35"
+  },
+  "events": [
+    {
+      "timestamp": "2026-12-03T09:36:02.415314Z",
+      "stage": "workflow_verify",
+      "status": "passed",
+      "message": "1: verified c1301e4849aa7b5fd03b9648177936eb026bef49"
+    },
+    {
+      "timestamp": "2026-12-03T09:36:02.416921Z",
+      "stage": "checkout_verify",
+      "status": "passed",
+      "message": "2: verified c1301e4849aa7b5fd03b9648177936eb026bef49"
+    },
+    {
+      "timestamp": "2026-12-03T09:36:06.619950Z",
+      "stage": "apk_verify",
+      "status": "passed",
+      "message": "3: verified fa3901ec56d64544b85790afab8413a847bf0351338242951ffc0c4507146074"
+    },
+    {
+      "timestamp": "2026-12-03T09:36:06.619965Z",
+      "stage": "apk_signature_verify",
+      "status": "passed",
+      "message": "4: verified apksigner"
+    },
+    {
+      "timestamp": "2026-12-03T09:37:49.044054Z",
+      "stage": "boot",
+      "status": "passed",
+      "message": "5: sys.boot_completed=1"
+    },
+    {
+      "timestamp": "2026-12-03T09:37:56.400008Z",
+      "stage": "install",
+      "status": "passed",
+      "message": "6: installed org.droidlab.syntheticapk"
+    },
+    {
+      "timestamp": "2026-12-03T09:37:58.203754Z",
+      "stage": "launch",
+      "status": "passed",
+      "message": "7: launched org.droidlab.syntheticapk/.MainActivity pid=2610"
+    },
+    {
+      "timestamp": "2026-12-03T09:37:58.508804Z",
+      "stage": "foreground_verify",
+      "status": "passed",
+      "message": "8: foreground=org.droidlab.syntheticapk (attempts=1)"
+    },
+    {
+      "timestamp": "2026-12-03T09:38:02.103378Z",
+      "stage": "before_capture",
+      "status": "passed",
+      "message": "9: captured before.xml and before.png"
+    },
+    {
+      "timestamp": "2026-12-03T09:38:04.336786Z",
+      "stage": "ui_assertion",
+      "status": "passed",
+      "message": "10: Synthetic APK ready"
+    },
+    {
+      "timestamp": "2026-12-03T09:38:06.910285Z",
+      "stage": "after_capture",
+      "status": "passed",
+      "message": "11: captured after.xml and after.png"
+    }
+  ],
+  "foreground_activity": "org.droidlab.syntheticapk/.MainActivity",
+  "assertions": [
+    {
+      "timestamp": "2026-12-03T09:38:04.336786Z",
+      "stage": "ui_assertion",
+      "passed": true,
+      "assertion": "Synthetic APK ready"
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "before.png",
+      "path": "/tmp/droidlab-run8-evidence/before.png",
+      "width": 320,
+      "height": 640,
+      "sha256": "44e2662d3dff385550c94e4ed6bfd57014c129e4491d217e6b5cce722e6be766",
+      "size_bytes": 9280,
+      "valid_png": true
+    },
+    {
+      "name": "after.png",
+      "path": "/tmp/droidlab-run8-evidence/after.png",
+      "width": 320,
+      "height": 640,
+      "sha256": "44e2662d3dff385550c94e4ed6bfd57014c129e4491d217e6b5cce722e6be766",
+      "size_bytes": 9280,
+      "valid_png": true
+    }
+  ],
+  "logs": {
+    "emulator": "/tmp/droidlab-run8-evidence/emulator.txt",
+    "logcat": "/tmp/droidlab-run8-evidence/logcat.txt",
+    "build": null,
+    "workflow": null
+  },
+  "exit_statuses": {
+    "workflow": 0,
+    "proof_runner": 0,
+    "emulator": 0,
+    "cleanup": 0
+  },
+  "duration_seconds": 127.83981732000001,
+  "cleanup": {
+    "attempted": true,
+    "succeeded": true,
+    "errors": []
+  },
+  "limitations": [
+    "Automated CI only",
+    "Bounded log transport; no GitHub Actions artifact uploads"
+  ]
+}
