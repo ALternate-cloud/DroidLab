@@ -1,0 +1,10 @@
+plugins { id 'com.android.application' version '9.0.1' }
+android {
+    namespace 'org.droidlab.simple'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'org.droidlab.simple.app'
+        minSdk 23
+        targetSdk 35
+    }
+}

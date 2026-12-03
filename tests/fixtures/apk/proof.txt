@@ -1,0 +1,43 @@
++ /home/kulosa/Android/Sdk/build-tools/36.0.0/aapt2 version
+Android Asset Packaging Tool (aapt) 2.20-13193326
++ /home/kulosa/Android/Sdk/build-tools/36.0.0/aapt2 link -I /home/kulosa/Android/Sdk/platforms/android-36/android.jar --manifest tests/fixtures/apk/AndroidManifest.xml -o /tmp/tmp.ePDHsplQO8/fixture.apk
++ /home/kulosa/Android/Sdk/build-tools/36.0.0/aapt2 dump badging /tmp/tmp.ePDHsplQO8/fixture.apk
+package: name='org.droidlab.fixture' versionCode='7' versionName='1.2' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'23'
+targetSdkVersion:'35'
+uses-permission: name='android.permission.INTERNET'
+application: label='DroidLab Fixture' icon=''
+launchable-activity: name='org.droidlab.fixture.MainActivity'  label='' icon=''
+feature-group: label=''
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+main
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales:
+densities:
++ sha256sum /tmp/tmp.ePDHsplQO8/fixture.apk
+b506e092a4c8ce01b0a75ebcbf69549fcacaff4ea8ab06921b18f75a16a9a787  /tmp/tmp.ePDHsplQO8/fixture.apk
++ python3 -c 'import json, sys; from pathlib import Path; from droidlab.android import inspect_apk; print(json.dumps(inspect_apk(Path(sys.argv[1])), indent=2))' /tmp/tmp.ePDHsplQO8/fixture.apk
+{
+  "schema_version": 1,
+  "status": "ok",
+  "sha256": "b506e092a4c8ce01b0a75ebcbf69549fcacaff4ea8ab06921b18f75a16a9a787",
+  "size_bytes": 1015,
+  "package": "org.droidlab.fixture",
+  "version_code": "7",
+  "version_name": "1.2",
+  "min_sdk": "23",
+  "target_sdk": "35",
+  "launch_activity": "org.droidlab.fixture.MainActivity",
+  "permissions": [
+    "android.permission.INTERNET"
+  ],
+  "evidence": [
+    "package: name='org.droidlab.fixture' versionCode='7' versionName='1.2' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'",
+    "minSdkVersion:'23'",
+    "targetSdkVersion:'35'",
+    "uses-permission: name='android.permission.INTERNET'",
+    "launchable-activity: name='org.droidlab.fixture.MainActivity'  label='' icon=''"
+  ]
+}

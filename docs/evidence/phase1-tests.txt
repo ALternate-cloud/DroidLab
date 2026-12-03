@@ -1,0 +1,40 @@
+test_missing_input (tests.test_android.AndroidTests.test_missing_input) ... ok
+test_missing_tools (tests.test_android.AndroidTests.test_missing_tools) ... ok
+test_real_sdk (tests.test_android.AndroidTests.test_real_sdk) ... ok
+test_apk_cli (tests.test_cli.Commands.test_apk_cli) ... ok
+test_config_error (tests.test_cli.Commands.test_config_error) ... ok
+test_github_requires_commit (tests.test_cli.Commands.test_github_requires_commit) ... ok
+test_invalid_arguments (tests.test_cli.Commands.test_invalid_arguments) ... ok
+test_isolation_duplicate_and_persistence (tests.test_cli.Commands.test_isolation_duplicate_and_persistence) ... ok
+test_missing (tests.test_cli.Commands.test_missing) ... ok
+test_state (tests.test_cli.Commands.test_state) ... ok
+test_unknown (tests.test_cli.Commands.test_unknown) ... ok
+test_unsafe_store (tests.test_cli.Commands.test_unsafe_store) ... ok
+test_unsupported_framework (tests.test_cli.Commands.test_unsupported_framework) ... ok
+test_every_contract_operation_has_a_disposition (tests.test_execution.ExecutionTests.test_every_contract_operation_has_a_disposition) ... ok
+test_independent_snapshots (tests.test_execution.ExecutionTests.test_independent_snapshots) ... ok
+test_only_inspection_is_available (tests.test_execution.ExecutionTests.test_only_inspection_is_available) ... ok
+test_ui_scope_remains_visible_to_clients (tests.test_execution.ExecutionTests.test_ui_scope_remains_visible_to_clients) ... ok
+test_device_request_requires_target_budget_and_gesture_parameters (tests.test_execution.WireContractTests.test_device_request_requires_target_budget_and_gesture_parameters) ... ok
+test_examples_and_discovery (tests.test_execution.WireContractTests.test_examples_and_discovery) ... ok
+test_unsupported_result_requires_error_and_empty_evidence (tests.test_execution.WireContractTests.test_unsupported_result_requires_error_and_empty_evidence) ... ok
+test_catalog_can_use_a_custom_alias (tests.test_native.NativeTests.test_catalog_can_use_a_custom_alias) ... ok
+test_catalog_plugin_id_controls_detection (tests.test_native.NativeTests.test_catalog_plugin_id_controls_detection) ... ok
+test_conditional_override_is_unresolved (tests.test_native.NativeTests.test_conditional_override_is_unresolved) ... ok
+test_disabled_root_plugin (tests.test_native.NativeTests.test_disabled_root_plugin) ... ok
+test_dynamic_variant (tests.test_native.NativeTests.test_dynamic_variant) ... ok
+test_escape (tests.test_native.NativeTests.test_escape) ... ok
+test_expression_stays_unknown (tests.test_native.NativeTests.test_expression_stays_unknown) ... ok
+test_flutter_wrapper (tests.test_native.NativeTests.test_flutter_wrapper) ... ok
+test_imported_script_and_wrapper_stay_inert (tests.test_native.NativeTests.test_imported_script_and_wrapper_stay_inert) ... ok
+test_intent_filter_pair (tests.test_native.NativeTests.test_intent_filter_pair) ... ok
+test_invalid_catalog_is_typed (tests.test_native.NativeTests.test_invalid_catalog_is_typed) ... ok
+test_large_input (tests.test_native.NativeTests.test_large_input) ... ok
+test_multiline_computed_package (tests.test_native.NativeTests.test_multiline_computed_package) ... ok
+test_samples (tests.test_native.NativeTests.test_samples) ... ok
+test_persisted_native_record (tests.test_project_schema.SchemaTests.test_persisted_native_record) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 8.332s
+
+OK

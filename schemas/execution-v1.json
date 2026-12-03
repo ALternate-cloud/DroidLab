@@ -1,0 +1,715 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DroidLab execution v1",
+  "description": "Contract examples only. IDs are placeholders. Coordinates use device pixels. Request IDs correlate events and results. Session IDs identify leases. Close, cancellation and expiry release the device and transport. State injection may require app instrumentation. Compare screenshots only across aligned revision/profile, locale, theme, font scale and UI state, apart from the intended comparison variable.",
+  "oneOf": [
+    {"$ref": "#/definitions/capabilities"},
+    {"$ref": "#/definitions/batch_request"},
+    {"$ref": "#/definitions/session_request"},
+    {"$ref": "#/definitions/device_request"},
+    {"$ref": "#/definitions/event"},
+    {"$ref": "#/definitions/result"}
+  ],
+  "definitions": {
+    "batchOperation": {
+      "enum": [
+        "build",
+        "accept_apk",
+        "boot",
+        "install",
+        "launch",
+        "test",
+        "status",
+        "cancel",
+        "events",
+        "collect_artifacts",
+        "teardown"
+      ]
+    },
+    "sessionOperation": {"enum": ["open", "status", "events", "disconnect", "reconnect", "cancel", "expire", "close"]},
+    "deviceOperation": {
+      "enum": [
+        "live_display",
+        "pointer",
+        "keyboard",
+        "tap",
+        "swipe",
+        "scroll",
+        "long_press",
+        "rotate",
+        "install",
+        "launch",
+        "relaunch",
+        "set_profile",
+        "set_theme",
+        "set_font_scale",
+        "set_locale",
+        "accessibility_tree",
+        "layout_bounds",
+        "touch_size",
+        "contrast",
+        "overflow",
+        "screenshot",
+        "screenshot_diff",
+        "start_recording",
+        "stop_recording",
+        "inspect_animation",
+        "inspect_transition",
+        "run_journey",
+        "set_ui_state",
+        "logcat",
+        "crash",
+        "anr",
+        "startup",
+        "cpu",
+        "memory",
+        "frames",
+        "network",
+        "input_latency",
+        "client_resources"
+      ]
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "kind": {"const": "capabilities"},
+        "mode": {"const": "inspection_only"},
+        "supported": {"const": ["capabilities"]},
+        "unsupported": {
+          "type": "object",
+          "properties": {
+            "batch": {
+              "type": "array",
+              "items": {"$ref": "#/definitions/batchOperation"},
+              "uniqueItems": true,
+              "minItems": 11
+            },
+            "session": {
+              "type": "array",
+              "items": {"$ref": "#/definitions/sessionOperation"},
+              "uniqueItems": true,
+              "minItems": 8
+            },
+            "device": {
+              "type": "array",
+              "items": {"$ref": "#/definitions/deviceOperation"},
+              "uniqueItems": true,
+              "minItems": 38
+            }
+          },
+          "required": ["batch", "session", "device"],
+          "additionalProperties": false
+        },
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "required": ["schema_version", "kind", "mode", "supported", "unsupported", "reason"],
+      "additionalProperties": false
+    },
+    "batch_request": {
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "kind": {"const": "batch_request"},
+        "request_id": {"type": "string", "minLength": 1},
+        "project_id": {"type": "string", "minLength": 1},
+        "backend_id": {"type": "string", "minLength": 1},
+        "run_id": {"type": "string", "minLength": 1},
+        "operation": {"$ref": "#/definitions/batchOperation"},
+        "timeout_ms": {"type": "integer", "minimum": 1},
+        "parameters": {"type": "object"}
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "request_id",
+        "project_id",
+        "backend_id",
+        "run_id",
+        "operation",
+        "timeout_ms",
+        "parameters"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties": {"operation": {"enum": ["build"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "revision": {"type": "string", "minLength": 1},
+                  "variant": {"type": "string", "minLength": 1}
+                },
+                "required": ["revision", "variant"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["accept_apk", "install"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"apk_id": {"type": "string", "minLength": 1}},
+                "required": ["apk_id"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["boot"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"profile_id": {"type": "string", "minLength": 1}},
+                "required": ["profile_id"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["launch"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"package": {"type": "string", "minLength": 1}},
+                "required": ["package"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["test"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"plan_id": {"type": "string", "minLength": 1}},
+                "required": ["plan_id"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {"operation": {"enum": ["status", "cancel", "events", "collect_artifacts", "teardown"]}}
+          },
+          "then": {
+            "properties": {
+              "parameters": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}
+            }
+          }
+        }
+      ]
+    },
+    "session_request": {
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "kind": {"const": "session_request"},
+        "request_id": {"type": "string", "minLength": 1},
+        "project_id": {"type": "string", "minLength": 1},
+        "backend_id": {"type": "string", "minLength": 1},
+        "device_id": {"type": "string", "minLength": 1},
+        "session_id": {"type": "string", "minLength": 1},
+        "operation": {"$ref": "#/definitions/sessionOperation"},
+        "timeout_ms": {"type": "integer", "minimum": 1},
+        "parameters": {"type": "object"}
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "request_id",
+        "project_id",
+        "backend_id",
+        "device_id",
+        "session_id",
+        "operation",
+        "timeout_ms",
+        "parameters"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties": {"operation": {"enum": ["open"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"lease_ms": {"type": "integer", "minimum": 1}},
+                "required": ["lease_ms"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {"enum": ["status", "events", "disconnect", "reconnect", "cancel", "expire", "close"]}
+            }
+          },
+          "then": {
+            "properties": {
+              "parameters": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}
+            }
+          }
+        }
+      ],
+      "description": "Caller selects a device and lease ID at open. A disconnect retains the lease until expiry. Reconnect uses the same lease. Close, cancel and expiry are terminal and must release transport and device."
+    },
+    "device_request": {
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "kind": {"const": "device_request"},
+        "request_id": {"type": "string", "minLength": 1},
+        "project_id": {"type": "string", "minLength": 1},
+        "backend_id": {"type": "string", "minLength": 1},
+        "device_id": {"type": "string", "minLength": 1},
+        "session_id": {"type": "string", "minLength": 1},
+        "operation": {"$ref": "#/definitions/deviceOperation"},
+        "timeout_ms": {"type": "integer", "minimum": 1},
+        "parameters": {"type": "object"}
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "request_id",
+        "project_id",
+        "backend_id",
+        "device_id",
+        "session_id",
+        "operation",
+        "timeout_ms",
+        "parameters"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "enum": [
+                  "live_display",
+                  "accessibility_tree",
+                  "layout_bounds",
+                  "touch_size",
+                  "contrast",
+                  "overflow",
+                  "screenshot",
+                  "start_recording",
+                  "stop_recording",
+                  "inspect_animation",
+                  "inspect_transition",
+                  "logcat",
+                  "crash",
+                  "anr",
+                  "startup",
+                  "cpu",
+                  "memory",
+                  "frames",
+                  "network",
+                  "input_latency",
+                  "client_resources"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "parameters": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["pointer"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "action": {"enum": ["move", "down", "up"]},
+                  "x": {"type": "number"},
+                  "y": {"type": "number"}
+                },
+                "required": ["action", "x", "y"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["keyboard"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"key": {"type": "string", "minLength": 1}, "action": {"enum": ["down", "up"]}},
+                "required": ["key", "action"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["tap"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"x": {"type": "number"}, "y": {"type": "number"}},
+                "required": ["x", "y"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["swipe"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "from_x": {"type": "number"},
+                  "from_y": {"type": "number"},
+                  "to_x": {"type": "number"},
+                  "to_y": {"type": "number"},
+                  "duration_ms": {"type": "integer", "minimum": 1}
+                },
+                "required": ["from_x", "from_y", "to_x", "to_y", "duration_ms"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["scroll"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"delta_x": {"type": "number"}, "delta_y": {"type": "number"}},
+                "required": ["delta_x", "delta_y"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["long_press"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "x": {"type": "number"},
+                  "y": {"type": "number"},
+                  "duration_ms": {"type": "integer", "minimum": 1}
+                },
+                "required": ["x", "y", "duration_ms"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["rotate"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"degrees": {"enum": [0, 90, 180, 270]}},
+                "required": ["degrees"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["install"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"apk_id": {"type": "string", "minLength": 1}},
+                "required": ["apk_id"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["launch", "relaunch"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"package": {"type": "string", "minLength": 1}},
+                "required": ["package"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["set_profile"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "form_factor": {"enum": ["phone", "tablet", "foldable"]},
+                  "profile_id": {"type": "string", "minLength": 1}
+                },
+                "required": ["form_factor", "profile_id"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["set_theme"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"theme": {"enum": ["light", "dark", "system"]}},
+                "required": ["theme"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["set_font_scale"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"scale": {"type": "number", "exclusiveMinimum": 0}},
+                "required": ["scale"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["set_locale"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"locale": {"type": "string", "minLength": 1}},
+                "required": ["locale"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["screenshot_diff"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "baseline_artifact_id": {"type": "string", "minLength": 1},
+                  "candidate_artifact_id": {"type": "string", "minLength": 1}
+                },
+                "required": ["baseline_artifact_id", "candidate_artifact_id"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["run_journey"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"journey_id": {"type": "string", "minLength": 1}},
+                "required": ["journey_id"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"operation": {"enum": ["set_ui_state"]}}},
+          "then": {
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "properties": {"state": {"enum": ["loading", "empty", "error", "offline"]}},
+                "required": ["state"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "kind": {"const": "event"},
+        "request_id": {"type": "string", "minLength": 1},
+        "project_id": {"type": "string", "minLength": 1},
+        "backend_id": {"type": "string", "minLength": 1},
+        "sequence": {"type": "integer", "minimum": 1},
+        "event": {
+          "enum": [
+            "queued",
+            "started",
+            "progress",
+            "artifact_ready",
+            "completed",
+            "failed",
+            "cancelled",
+            "session_opened",
+            "disconnected",
+            "reconnected",
+            "expired",
+            "closed",
+            "released"
+          ]
+        },
+        "timestamp": {"type": "string", "format": "date-time"},
+        "message": {"type": "string", "minLength": 1}
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "request_id",
+        "project_id",
+        "backend_id",
+        "sequence",
+        "event",
+        "timestamp",
+        "message"
+      ],
+      "additionalProperties": false,
+      "description": "Ordered by increasing sequence within the request. A released event records completion of cleanup."
+    },
+    "measurement": {
+      "type": "object",
+      "properties": {
+        "metric": {"type": "string", "minLength": 1},
+        "value": {"type": "number"},
+        "unit": {"type": "string", "minLength": 1},
+        "method": {"enum": ["pixels", "bounds", "trace", "instrumentation", "counter"]},
+        "artifact_id": {"type": "string", "minLength": 1}
+      },
+      "required": ["metric", "value", "unit", "method", "artifact_id"],
+      "additionalProperties": false,
+      "description": "One observed value with a unit and a reference to raw evidence. For input latency record input and first visible response on one client clock, with median and p95 in ms. Frame samples may report delivered fps and drops. Client measurements may report RSS, CPU, swap-in and capture overhead. Report unavailable observations as limitations."
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "unsupported",
+            "invalid_request",
+            "unavailable",
+            "timed_out",
+            "cancelled",
+            "expired",
+            "execution_failed"
+          ]
+        },
+        "message": {"type": "string", "minLength": 1}
+      },
+      "required": ["code", "message"],
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "kind": {"const": "result"},
+        "request_id": {"type": "string", "minLength": 1},
+        "project_id": {"type": "string", "minLength": 1},
+        "backend_id": {"type": "string", "minLength": 1},
+        "status": {"enum": ["succeeded", "failed", "unsupported"]},
+        "artifact_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "measurements": {"type": "array", "items": {"$ref": "#/definitions/measurement"}},
+        "subjective_assessments": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "limitations": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "error": {"$ref": "#/definitions/error"}
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "request_id",
+        "project_id",
+        "backend_id",
+        "status",
+        "artifact_ids",
+        "measurements",
+        "subjective_assessments",
+        "limitations"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "succeeded"}}},
+          "then": {"not": {"required": ["error"]}},
+          "else": {"required": ["error"]}
+        },
+        {
+          "if": {"properties": {"status": {"const": "unsupported"}}},
+          "then": {
+            "properties": {
+              "error": {"properties": {"code": {"const": "unsupported"}}},
+              "measurements": {"maxItems": 0},
+              "artifact_ids": {"maxItems": 0}
+            }
+          },
+          "else": {"properties": {"error": {"properties": {"code": {"not": {"const": "unsupported"}}}}}}
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "schema_version": 1,
+      "request_id": "example-request",
+      "project_id": "example-project",
+      "backend_id": "example-backend",
+      "kind": "device_request",
+      "device_id": "example-serial",
+      "session_id": "example-session",
+      "operation": "tap",
+      "parameters": {"x": 12, "y": 24},
+      "timeout_ms": 1000
+    },
+    {
+      "schema_version": 1,
+      "request_id": "example-request",
+      "project_id": "example-project",
+      "backend_id": "example-backend",
+      "kind": "result",
+      "status": "unsupported",
+      "artifact_ids": [],
+      "measurements": [],
+      "subjective_assessments": [],
+      "limitations": ["Inspection only"],
+      "error": {"code": "unsupported", "message": "No execution backend is implemented."}
+    }
+  ]
+}

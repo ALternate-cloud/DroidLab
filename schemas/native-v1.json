@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DroidLab native Android static metadata v1",
+  "description": "Declared source metadata for literal Gradle application modules. Package is the declared defaultConfig applicationId. SDK fields describe source declarations. Launch activity identifies a single MAIN/LAUNCHER activity or alias in src/main/AndroidManifest.xml, qualified using the namespace. These fields do not establish effective merged or installed variant values. Null denotes absent, dynamic, ambiguous or unresolved data. Evidence names the relative file inspected for a declaration, or is null when unavailable.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "framework",
+    "modules"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "framework": {
+      "const": "native"
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/module"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "module": {
+      "type": "object",
+      "required": [
+        "module",
+        "build_script",
+        "namespace",
+        "package",
+        "launch_activity",
+        "compile_sdk",
+        "min_sdk",
+        "target_sdk"
+      ],
+      "properties": {
+        "module": {
+          "type": "string"
+        },
+        "build_script": {
+          "type": "string"
+        },
+        "namespace": {
+          "$ref": "#/$defs/name"
+        },
+        "package": {
+          "$ref": "#/$defs/name"
+        },
+        "launch_activity": {
+          "$ref": "#/$defs/name"
+        },
+        "compile_sdk": {
+          "$ref": "#/$defs/sdk"
+        },
+        "min_sdk": {
+          "$ref": "#/$defs/sdk"
+        },
+        "target_sdk": {
+          "$ref": "#/$defs/sdk"
+        }
+      },
+      "additionalProperties": false
+    },
+    "name": {
+      "type": "object",
+      "required": [
+        "value",
+        "evidence"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "sdk": {
+      "type": "object",
+      "required": [
+        "value",
+        "evidence"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "evidence": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

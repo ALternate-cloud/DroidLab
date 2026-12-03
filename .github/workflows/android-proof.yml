@@ -1,0 +1,22 @@
+name: Android execution proof
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-proof
+  cancel-in-progress: false
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Select installed JDK
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+      - name: Build and execute standalone journey
+        run: bash tools/cloud_proof.sh

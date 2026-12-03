@@ -1,0 +1,116 @@
+[
+  {
+    "command": [
+      "import",
+      "fixtures/native/root-groovy"
+    ],
+    "exit_code": 0,
+    "response": {
+      "schema_version": 1,
+      "ok": true,
+      "data": {
+        "schema_version": 1,
+        "id": "d8ad0331-0844-482f-9983-9f4bbcc3951a",
+        "source": {
+          "kind": "directory",
+          "location": "/home/kulosa/Projects/DroidLab/fixtures/native/root-groovy"
+        },
+        "adapter": "native",
+        "metadata": {
+          "schema_version": 1,
+          "framework": "native",
+          "modules": [
+            {
+              "module": ":",
+              "build_script": "build.gradle",
+              "namespace": {
+                "value": "org.droidlab.simple",
+                "evidence": "build.gradle"
+              },
+              "package": {
+                "value": "org.droidlab.simple.app",
+                "evidence": "build.gradle"
+              },
+              "compile_sdk": {
+                "value": 35,
+                "evidence": "build.gradle"
+              },
+              "min_sdk": {
+                "value": 23,
+                "evidence": "build.gradle"
+              },
+              "target_sdk": {
+                "value": 35,
+                "evidence": "build.gradle"
+              },
+              "launch_activity": {
+                "value": "org.droidlab.simple.Main",
+                "evidence": "src/main/AndroidManifest.xml"
+              }
+            }
+          ]
+        },
+        "config": {
+          "schema_version": 1
+        }
+      }
+    }
+  },
+  {
+    "command": [
+      "import",
+      "fixtures/native/nested-kotlin"
+    ],
+    "exit_code": 0,
+    "response": {
+      "schema_version": 1,
+      "ok": true,
+      "data": {
+        "schema_version": 1,
+        "id": "87e0658c-8b81-4ca8-a104-d6c604db9d1d",
+        "source": {
+          "kind": "directory",
+          "location": "/home/kulosa/Projects/DroidLab/fixtures/native/nested-kotlin"
+        },
+        "adapter": "native",
+        "metadata": {
+          "schema_version": 1,
+          "framework": "native",
+          "modules": [
+            {
+              "module": ":clients:mobile",
+              "build_script": "clients/mobile/build.gradle.kts",
+              "namespace": {
+                "value": "org.droidlab.nested",
+                "evidence": "clients/mobile/build.gradle.kts"
+              },
+              "package": {
+                "value": "org.droidlab.nested.app",
+                "evidence": "clients/mobile/build.gradle.kts"
+              },
+              "compile_sdk": {
+                "value": 35,
+                "evidence": "clients/mobile/build.gradle.kts"
+              },
+              "min_sdk": {
+                "value": 23,
+                "evidence": "clients/mobile/build.gradle.kts"
+              },
+              "target_sdk": {
+                "value": 35,
+                "evidence": "clients/mobile/build.gradle.kts"
+              },
+              "launch_activity": {
+                "value": "org.droidlab.nested.Home",
+                "evidence": "clients/mobile/src/main/AndroidManifest.xml"
+              }
+            }
+          ]
+        },
+        "config": {
+          "schema_version": 1
+        }
+      }
+    }
+  }
+]
