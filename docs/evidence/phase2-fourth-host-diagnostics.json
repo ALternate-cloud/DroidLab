@@ -1,0 +1,95 @@
+{
+  "android_env": {
+    "ANDROID_HOME": "/usr/local/lib/android/sdk",
+    "ANDROID_SDK_ROOT": "/usr/local/lib/android/sdk",
+    "ANDROID_SDK_HOME": null,
+    "ANDROID_AVD_HOME": "/tmp/proof/avd",
+    "HOME": "/home/runner",
+    "XDG_CONFIG_HOME": "/home/runner/.config"
+  },
+  "emulator_version": {
+    "returncode": 0,
+    "output": "Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)\nCopyright (C) 2006-2024 The Android Open Source Project and many others.\nThis program is a derivative of the QEMU CPU emulator (www.qemu.org).\n\n  This software is licensed under the terms of the GNU General Public\n  License version 2, as published by the Free Software Foundation, and\n  may be copied, distributed, and modified under those terms.\n\n  This program is distributed in the hope that it will be useful,\n  but WITHOUT ANY WARRANTY; without even the implied warranty of",
+    "source": "preflight_file"
+  },
+  "accel_check": {
+    "returncode": 0,
+    "output": "accel:\n0\nKVM (version 12) is installed and usable.\naccel",
+    "source": "preflight_file"
+  },
+  "qemu_dependencies": {
+    "qemu_binary": "/usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64",
+    "missing_libraries": [],
+    "ldd_sample": "\tlinux-vdso.so.1 (0x00007fb33c851000)\n\tlibtcmalloc_minimal.so.4 => /usr/local/lib/android/sdk/emulator/lib64/libtcmalloc_minimal.so.4 (0x00007fb33a000000)\n\tlibutil.so.1 => /lib/x86_64-linux-gnu/libutil.so.1 (0x00007fb33c83a000)\n\tlibandroid-emu-tracing.so => /usr/local/lib/android/sdk/emulator/lib64/libandroid-emu-tracing.so (0x00007fb33c828000)\n\tlibandroid-webrtc.so => /usr/local/lib/android/sdk/emulator/lib64/libandroid-webrtc.so (0x00007fb337e00000)\n\tlibpulse.so.0 => /lib/x86_64-linux-gnu/libpulse.so.0 (0x00007fb33c7d5000)\n\tlibQt6WebChannelAndroidEmu.so.6 => /usr/local/lib/android/sdk/emulator/lib64/qt/lib/libQt6WebChannelAndroidEmu.so.6 (0x00007fb33c794000)\n\tlibQt6WebEngineWidgetsAndroidEmu.so.6 => /usr/local/lib/android/sdk/emulator/lib64/qt/lib/libQt6WebEngineWidgetsAndroidEmu.so.6 (0x00007fb33c76f000)\n\tlibQt6WebSocketsAndroidEmu.so.6 => /usr/local/lib/android/sdk/emulator/lib64/qt/lib/libQt6WebSocketsAndroidEmu.so.6 (0x00007fb339fd3000)\n\tlibQt6NetworkAndroidEmu.so.6 => /usr/local/lib/android/sdk/emulator/lib64/qt/lib/libQt6NetworkAndroidEmu.so.6 (0x00007fb337caf000)\n\tlibQt6WebEngineCoreAndroidEmu.so.6 => /usr/local/lib/android/sdk/emulator/lib64/qt/lib/libQt6WebEngineCoreAndroidEmu.so.6 (0x00007fb32e400000)\n\tlibQt6SvgAndroidEmu.so.6 => /usr/local/lib/android/sdk/emulator/lib64/qt/lib/libQt6SvgAndroidEmu.so.6 (0x00007fb337c57000)\n\tlibemugl_common.so => /usr/local/lib/android/sdk/emulator/lib64/libemugl_common.so (0x00007fb33c764000)\n\tlibQt6SvgWidgetsAndroidEmu.so.6 => /usr/local/lib/android/sdk/emulator/lib64/qt/lib/libQt6SvgWidgetsAndroidEmu.so.6 (0x00007fb33a3f4000)\n\tlibc++.so => /usr/local/lib/android/sdk/emulator/lib64/libc++.so (0x00007fb32e2ab000)\n\tlibandroid-emu-metrics.so => /usr/local/lib/android/sdk/emulator/lib64/libandroid-emu-metrics.so (0x00007fb32dc00000)\n\tlibglib2_linux-x86_64.so => /usr/local/lib/android/sdk/emulator/lib64/libglib2_linux-x86_64.so (0x00007fb32dac2000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fb32d9d9000)\n\tlibpthread.so.0 => /lib/x86_64-linux-gnu/libpthread.so.0 (0x00007fb339fce000)\n\tlibdl.so.2 => /lib/x86_64-linux-gnu/libdl.so.2 (0x00007fb339fc9000)\n\tlibrt.so.1 => /lib/x86_64-linux-gnu/librt.so.1 (0x00007fb339fc2000)\n\tlibandroid-emu-agents.so => /usr/local/lib/android/sdk/emulator/lib64/libandroid-emu-agents.so (0x00007fb339fbc000)\n\tlibandroid-emu-curl.so => /usr/local/lib/android/sdk/emulator/lib64/libandroid-emu-curl.so (0x00007fb32d600000)\n\tlibandroid-emu-protos.so => /usr/local/lib/android/sdk/emulator/lib64/libandroid-emu-protos.so (0x00007fb337b85000)\n\tlibprotobuf.so.28.4.0 => /usr/local/lib/android/sdk/emulator/lib64/libprotobuf.so.28.4.0 (0x00007fb32d200000)\n\tlibandroid-emu-base-logging.so => /usr/local/lib/android/sdk/emulator/lib64/libandroid-emu-base-logging.so (0x00007fb339fae000)\n\tlibabseil_dll.so => /usr/local/lib/android/sdk/emulator/lib64/libabseil_dll.so (0x00007fb32d537000)\n\tlibX11.so.6 => /lib/x86_64-linux-gnu/libX11.so.6 (0x00007fb32d0c2000)\n\tlibQt6WidgetsAndroidEmu.so.6 => /usr/local/lib/android/sdk/emulator/lib64/qt/lib/libQt6WidgetsAndroidEmu.so.6 (0x00007fb32c800000)\n\tlibQt6CoreAndroidEmu.so.6 => /usr/local/lib/android/sdk/emulator/lib64/qt/lib/libQt6CoreAndroidEmu.so.6 (0x00007fb32c200000)\n\tlibQt6GuiAndroidEmu.so.6 => /usr/local/lib/android/sdk/emulator/lib64/qt/lib/libQt6GuiAndroidEmu.so.6 (0x00007fb32ba00000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007fb32e27d000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fb32b600000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007fb33c853000)\n\tlibc++.so.1 => /usr/local/lib/android/sdk/emulator/lib64/libc++.so.1 (0x00007fb32cf6d000)\n\tlibpulsecommon-16.1.so => /usr/lib/x86_64-linux-gnu/pulseaudio/libpulsecommon-16.1.so (0x00007fb32d95b000)\n\tlibdbus-1.so.3 => /lib/x86_64-linux-gnu/libdbus-1.so.3 (0x00007fb32d4e8000)\n\tlibQt6QmlAndroidEmu.so.6 => /usr/local/lib/android/sdk/emulator/lib64/qt/lib/libQt6QmlAndroidEmu.so.6 (0x00007fb32b000000)\n\tlibQt6QuickWidgetsAndroidEmu.so.6 => /usr/local/lib/android/sdk/emulator/lib64/qt/lib/libQt6QuickWidgetsAndroidEmu.so.6 (0x00007fb32d93d000)\n\tlibQt6PositioningAndroidEmu.so.6 => /usr/local/lib/android/sdk/emulator/lib64/qt/lib/libQt6PositioningAndroidEmu.so.6 (0x00007fb32b964000)"
+  },
+  "system_image": {
+    "configured": "system-images;android-35;google_apis;x86_64",
+    "source_properties": "Pkg.Desc=System Image x86_64 with Google APIs.\nPkg.Revision=9\nPkg.Dependencies=emulator#33.1.24\nAndroidVersion.ApiLevel=35\nAndroidVersion.ExtensionLevel=13\nAndroidVersion.IsBaseSdk=true\nSystemImage.Abi=x86_64\nSystemImage.TagId=google_apis\nSystemImage.TagDisplay=Google APIs\nSystemImage.GpuSupport=true\nAddon.VendorId=google\nAddon.VendorDisplay=Google Inc.",
+    "avdmanager_list_rc": 0,
+    "avdmanager_list": "Available Android Virtual Devices:\n    Name: proof\n    Path: /tmp/proof/avd/proof.avd\n  Target: Google APIs (Google Inc.)\n          Based on: Android API 35 Tag/ABI: google_apis/x86_64\n  Sdcard: 512 MB"
+  },
+  "avd_visibility": {
+    "avd_home": "/tmp/proof/avd",
+    "ini_exists": true,
+    "avd_dir_exists": true,
+    "emulator_list_avds": [
+      "proof"
+    ]
+  },
+  "emulator_args": [
+    "/usr/local/lib/android/sdk/emulator/emulator",
+    "-avd",
+    "proof",
+    "-port",
+    "5554",
+    "-no-window",
+    "-no-audio",
+    "-no-boot-anim",
+    "-no-snapshot",
+    "-gpu",
+    "swiftshader_indirect",
+    "-memory",
+    "2048",
+    "-verbose"
+  ],
+  "cpu": {
+    "logical_cpus": 4,
+    "model": "Intel(R) Xeon(R) 6975P-C",
+    "virt_flags": [
+      "vmx",
+      "hypervisor"
+    ]
+  },
+  "memory": {
+    "MemTotal_kB": 16078396,
+    "MemAvailable_kB": 11727832,
+    "SwapTotal_kB": 0,
+    "SwapFree_kB": 0
+  },
+  "disk": {
+    "/": {
+      "total_bytes": 154894188544,
+      "used_bytes": 65809240064,
+      "free_bytes": 89068171264
+    },
+    "/tmp": {
+      "total_bytes": 154894188544,
+      "used_bytes": 65809240064,
+      "free_bytes": 89068171264
+    },
+    "/usr/local/lib/android/sdk": {
+      "total_bytes": 154894188544,
+      "used_bytes": 65809240064,
+      "free_bytes": 89068171264
+    }
+  },
+  "kvm": {
+    "exists": true,
+    "mode": "0o666",
+    "uid": 0,
+    "gid": 993,
+    "readable": true,
+    "writable": true
+  },
+  "errors": {}
+}

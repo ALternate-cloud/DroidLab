@@ -8,21 +8,50 @@ import struct
 import subprocess
 import tempfile
 import unittest
+import zlib
 
 from tools import proof_journey as pj
 
 
 def make_fake_png(width: int = 10, height: int = 20, extra_bytes: int = 0) -> bytes:
-    """Build a minimal valid PNG header with IHDR dimensions and optional padding."""
+    """Build a valid RGB PNG image with optional trailing data or uncompressed size padding."""
+    def chunk(ctype: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(ctype + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", crc)
+
     ihdr_data = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
-    ihdr_chunk = struct.pack(">I", len(ihdr_data)) + b"IHDR" + ihdr_data + b"\x00\x00\x00\x00"
-    return pj.PNG_SIGNATURE + ihdr_chunk + (b"X" * extra_bytes)
+    # Mix pseudo-random/varied bytes when extra_bytes > 0 so compressed PNG exceeds transport limit.
+    if extra_bytes > 0:
+        row = b"\x00" + bytes(((i * 73 + 19) % 256) for i in range(width * 3))
+        raw_pixels = b"".join(
+            b"\x00" + bytes((((r * 37 + c * 91) ^ 0x5A) % 256) for c in range(width * 3))
+            for r in range(height)
+        )
+        idat = zlib.compress(raw_pixels, level=0) + (b"Z" * extra_bytes)
+        # Keep CRC valid on IDAT? Better: put incompressible data inside an ancillary tEXt chunk so PNG stays 100% valid!
+        text_chunk = chunk(b"tEXt", b"pad\x00" + (b"X" * extra_bytes))
+        normal_row = b"\x00" + (b"\x42" * (width * 3))
+        idat_data = zlib.compress(normal_row * height)
+        return pj.PNG_SIGNATURE + chunk(b"IHDR", ihdr_data) + text_chunk + chunk(b"IDAT", idat_data) + chunk(b"IEND", b"")
+    row = b"\x00" + (b"\x42" * (width * 3))
+    idat_data = zlib.compress(row * height)
+    return pj.PNG_SIGNATURE + chunk(b"IHDR", ihdr_data) + chunk(b"IDAT", idat_data) + chunk(b"IEND", b"")
 
 
-def make_ui_xml(*texts: str, content_descs: tuple[str, ...] = ()) -> bytes:
+def make_ui_xml(*texts: str, content_descs: tuple[str, ...] = (), button_texts: tuple[str, ...] = ()) -> bytes:
     """Build a minimal uiautomator XML hierarchy."""
-    nodes = [f'<node text="{t}" bounds="[0,0][100,40]" />' for t in texts]
-    nodes.extend(f'<node content-desc="{d}" bounds="[10,50][210,90]" />' for d in content_descs)
+    nodes = [
+        f'<node text="{t}" class="android.widget.TextView" enabled="true" clickable="false" bounds="[0,0][100,40]" />'
+        for t in texts
+    ]
+    nodes.extend(
+        f'<node text="{b}" class="android.widget.Button" enabled="true" clickable="true" bounds="[0,0][100,40]" />'
+        for b in button_texts
+    )
+    nodes.extend(
+        f'<node text="" content-desc="{d}" class="android.widget.EditText" enabled="true" clickable="true" bounds="[10,50][210,90]" />'
+        for d in content_descs
+    )
     return f'<?xml version="1.0" encoding="UTF-8"?><hierarchy>{"".join(nodes)}</hierarchy>'.encode("utf-8")
 
 
@@ -379,10 +408,14 @@ class CloudProofTests(unittest.TestCase):
                 return b""
             if args == ("exec-out", "cat", "/sdcard/window.xml"):
                 if state["screen"] == 0:
-                    return make_ui_xml("DroidLab welcome", "Continue", content_descs=("Name",))
+                    return make_ui_xml("DroidLab welcome", content_descs=("Name",), button_texts=("CONTINUE",))
                 if state["screen"] == 1:
-                    return make_ui_xml("Hello Ada", "Confirm")
+                    return make_ui_xml("Hello Ada", button_texts=("CONFIRM",))
                 return make_ui_xml("Journey complete")
+            if args[:2] == ("shell", "dumpsys"):
+                if args[2] == "input_method":
+                    return b"mInputShown=false\n"
+                return b"mCurrentFocus=Window{1 u0 org.droidlab.journey/org.droidlab.journey.Main}\n"
             if args[:3] == ("shell", "input", "tap"):
                 # Tapping Name (y=70) keeps screen 0; tapping Continue/Confirm (y=20) advances screen.
                 if int(args[4]) == 20:
@@ -519,8 +552,150 @@ class CloudProofTests(unittest.TestCase):
         self.assertIn("proof.ini", text)
         self.assertIn("proof.avd", text)
         self.assertIn("DROIDLAB_BOOT_TIMEOUT_SECONDS=600", text)
+        self.assertIn("DROIDLAB_ALLOW_FIXTURE_SCREENSHOT_LOG=1", text)
         self.assertIn("-verbose", text)
         self.assertIn("emulator.exit", text)
         self.assertIn("emulator-args.txt", text)
         self.assertIn("accel-check.txt", text)
         self.assertIn("trap cleanup EXIT", text)
+
+    def test_authorized_fixture_screenshot_transport_and_200kib_limit(self):
+        self._set_proc_state(4242, "S")
+        self.emu_log.write_text("boot ok\n", encoding="utf-8")
+        clock = FakeClock()
+        stream = io.StringIO()
+        state = {"screen": 0}
+        before_png = make_fake_png(320, 640)  # small valid PNG < 200 KiB
+        after_png = make_fake_png(320, 640, extra_bytes=210000)  # oversized > 200 KiB
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        self.out_dir.joinpath("extra.png").write_bytes(make_fake_png(8, 8))  # never allowlisted
+
+        def dev_adb(*args):
+            if args == ("shell", "getprop", "sys.boot_completed"):
+                return b"1\n"
+            if args[:2] == ("shell", "getprop"):
+                return b"stopped\n"
+            if args == ("install", "/tmp/proof/app.apk"):
+                return b"Success\n"
+            if args[:3] == ("shell", "cmd", "package"):
+                return b"org.droidlab.journey/.Main\n"
+            if args[:3] == ("shell", "am", "start"):
+                return b"Status: ok\n"
+            if args[:2] == ("shell", "pidof"):
+                return b"5150\n"
+            if args[:2] == ("shell", "dumpsys"):
+                if args[2] == "input_method":
+                    return b"mInputShown=true\n"
+                return b"mCurrentFocus=Window{1 u0 org.droidlab.journey/org.droidlab.journey.Main}\n"
+            if args[:2] == ("shell", "uiautomator"):
+                return b""
+            if args == ("exec-out", "cat", "/sdcard/window.xml"):
+                if state["screen"] == 0:
+                    return make_ui_xml("DroidLab welcome", content_descs=("Name",), button_texts=("CONTINUE",))
+                if state["screen"] == 1:
+                    return make_ui_xml("Hello Ada", button_texts=("CONFIRM",))
+                return make_ui_xml("Journey complete")
+            if args[:3] == ("shell", "input", "tap"):
+                if int(args[4]) == 20:
+                    state["screen"] += 1
+                return b""
+            if args == ("exec-out", "screencap", "-p"):
+                return before_png if state["screen"] == 0 else after_png
+            if args[:1] == ("logcat",):
+                return b"logcat\n"
+            return b""
+
+        status, report = pj.run_proof(
+            self._config(allow_screenshot_transport=True),
+            adb_device_fn=dev_adb,
+            adb_global_fn=lambda *_a: b"List of devices attached\nemulator-5554\tdevice\n",
+            run_cmd=self._ok_cmd,
+            sleep_fn=clock.sleep,
+            monotonic_fn=clock.monotonic,
+            stream=stream,
+        )
+        self.assertEqual(status, 0)
+        self.assertEqual(report["keyboard"]["action"], "dismissed_with_back")
+        self.assertTrue(report["screenshot_comparison"]["hashes_differ"])
+        raw_log = stream.getvalue()
+        self.assertNotIn("extra.png", raw_log)
+        self.assertIn("DROIDLAB_FILE_SKIPPED after.png", raw_log)
+        self.assertLess(raw_log.index("DROIDLAB_FILE report.json"), raw_log.index("DROIDLAB_FILE before.png"))
+
+        extracted_dir = self.root / "extracted"
+        extracted = pj.extract_and_validate_log_evidence(raw_log, extracted_dir)
+        self.assertIn("before.png", extracted["files"])
+        self.assertNotIn("after.png", extracted["files"])
+        self.assertEqual(extracted["files"]["before.png"]["png"]["width"], 320)
+        self.assertEqual(extracted_dir.joinpath("before.png").read_bytes(), before_png)
+
+    def test_extract_and_validate_detects_sha256_mismatch_and_compares_before_after(self):
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        b_png = make_fake_png(16, 16)
+        a_png = make_fake_png(16, 16)
+        # Change pixel fill inside a_png by building a different valid PNG
+        import zlib as _z
+        def _diff_png():
+            def c(t, d):
+                return struct.pack(">I", len(d)) + t + d + struct.pack(">I", _z.crc32(t + d) & 0xFFFFFFFF)
+            ihdr = struct.pack(">IIBBBBB", 16, 16, 8, 2, 0, 0, 0)
+            row = b"\x00" + (b"\x99" * (16 * 3))
+            return pj.PNG_SIGNATURE + c(b"IHDR", ihdr) + c(b"IDAT", _z.compress(row * 16)) + c(b"IEND", b"")
+
+        a_png = _diff_png()
+        self.out_dir.joinpath("before.png").write_bytes(b_png)
+        self.out_dir.joinpath("after.png").write_bytes(a_png)
+        stream = io.StringIO()
+        pj.emit_log_evidence(self.out_dir, allow_screenshots=True, stream=stream)
+        log_text = stream.getvalue()
+
+        res = pj.extract_and_validate_log_evidence(log_text, self.root / "out_valid")
+        self.assertTrue(res["screenshot_comparison"]["hashes_differ"])
+        self.assertTrue(res["screenshot_comparison"]["dimensions_match"])
+
+        tampered = log_text.replace("DROIDLAB_DATA ", "DROIDLAB_DATA AAAA", 1)
+        with self.assertRaises(Exception):
+            pj.extract_and_validate_log_evidence(tampered, self.root / "out_bad")
+
+    def test_foreground_failure_after_keyboard_dismissal_is_caught(self):
+        self._set_proc_state(4242, "S")
+        self.emu_log.write_text("boot ok\n", encoding="utf-8")
+        clock = FakeClock()
+
+        def dev_adb(*args):
+            if args == ("shell", "getprop", "sys.boot_completed"):
+                return b"1\n"
+            if args[:2] == ("shell", "getprop"):
+                return b"stopped\n"
+            if args == ("install", "/tmp/proof/app.apk"):
+                return b"Success\n"
+            if args[:3] == ("shell", "cmd", "package"):
+                return b"org.droidlab.journey/.Main\n"
+            if args[:3] == ("shell", "am", "start"):
+                return b"Status: ok\n"
+            if args[:2] == ("shell", "pidof"):
+                return b"5150\n"
+            if args[:2] == ("shell", "uiautomator"):
+                return b""
+            if args == ("exec-out", "cat", "/sdcard/window.xml"):
+                return make_ui_xml("DroidLab welcome", content_descs=("Name",), button_texts=("CONTINUE",))
+            if args == ("exec-out", "screencap", "-p"):
+                return make_fake_png(16, 16)
+            if args[:2] == ("shell", "dumpsys"):
+                if args[2] == "input_method":
+                    return b"mInputShown=false\n"
+                return b"mCurrentFocus=Window{1 u0 com.android.launcher3/.Launcher}\n"
+            return b""
+
+        status, report = pj.run_proof(
+            self._config(),
+            adb_device_fn=dev_adb,
+            adb_global_fn=lambda *_a: b"List of devices attached\nemulator-5554\tdevice\n",
+            run_cmd=self._ok_cmd,
+            sleep_fn=clock.sleep,
+            monotonic_fn=clock.monotonic,
+            stream=io.StringIO(),
+        )
+        self.assertEqual(status, 1)
+        self.assertEqual(report["failure"]["category"], "application_failure")
+        self.assertIn("foreground", report["failure"]["message"].lower())

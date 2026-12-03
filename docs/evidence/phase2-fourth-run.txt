@@ -1,0 +1,54 @@
+proof	Build and execute standalone journey	2026-12-03T08:01:54.6811093Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6673272Z Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6674073Z Copyright (C) 2006-2024 The Android Open Source Project and many others.
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6674562Z This program is a derivative of the QEMU CPU emulator (www.qemu.org).
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6674860Z 
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6675588Z   This software is licensed under the terms of the GNU General Public
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6676067Z   License version 2, as published by the Free Software Foundation, and
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6676433Z   may be copied, distributed, and modified under those terms.
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6676613Z 
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6676801Z   This program is distributed in the hope that it will be useful,
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6677193Z   but WITHOUT ANY WARRANTY; without even the implied warranty of
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6677567Z   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6678362Z   GNU General Public License for more details.
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6678562Z 
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6888279Z accel:
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6888792Z 0
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6889093Z KVM (version 12) is installed and usable.
+proof	Build and execute standalone journey	2026-12-03T08:01:55.6889407Z accel
+proof	Build and execute standalone journey	2026-12-03T08:02:00.7651716Z Loading local repository...                                                     
+proof	Build and execute standalone journey	2026-12-03T08:02:00.7652944Z [=========                              ] 25% Loading local repository...       
+proof	Build and execute standalone journey	2026-12-03T08:02:00.7666057Z [=========                              ] 25% Fetch remote repository...        
+proof	Build and execute standalone journey	2026-12-03T08:02:00.7667064Z [=======================================] 100% Fetch remote repository...       
+proof	Build and execute standalone journey	2026-12-03T08:02:01.0625505Z Auto-selecting single ABI x86_64
+proof	Build and execute standalone journey	2026-12-03T08:02:02.0262866Z Do you wish to create a custom hardware profile? [no] Preflight passed: all emulator readiness checks succeeded
+proof	Build and execute standalone journey	2026-12-03T08:02:47.0045075Z DROIDLAB_FILE report.json 31a56c98fa8a07e2206c10c818b94f98c75ab5b0b6c417c22dd7d1d68b898d33
+proof	Build and execute standalone journey	2026-12-03T08:02:47.0213484Z ProofError [application_failure]: UI node not found: Continue
+proof	Build and execute standalone journey	2026-12-03T08:02:47.0641121Z DROIDLAB_END
+proof	Build and execute standalone journey	2026-12-03T08:02:47.0641558Z DROIDLAB_FILE host_diagnostics.json 36a0607d0fe9b7225338cc6b3431c65e451d7dcc0a4b309fec55660374d73969
+proof	Build and execute standalone journey	2026-12-03T08:02:47.1012473Z DROIDLAB_END
+proof	Build and execute standalone journey	2026-12-03T08:02:47.1012858Z DROIDLAB_FILE preflight.json 8589453bcf7bc2c23285254a4b3808afd06ea475e2c0c9710010db7a876f4f71
+proof	Build and execute standalone journey	2026-12-03T08:02:47.1054394Z DROIDLAB_END
+proof	Build and execute standalone journey	2026-12-03T08:02:47.1054730Z DROIDLAB_FILE emulator.txt a3563e1115d870bae09ad4db0739a56ed788bb5bb887bbcc33def385120a4175
+proof	Build and execute standalone journey	2026-12-03T08:02:47.2771377Z DROIDLAB_END
+proof	Build and execute standalone journey	2026-12-03T08:02:47.2771729Z DROIDLAB_FILE logcat.txt 32683f173d4304dafb66f5cbefef430aaaaf96efa2c1efb632f87400a31724fe
+proof	Build and execute standalone journey	2026-12-03T08:02:47.4091977Z DROIDLAB_END
+proof	Build and execute standalone journey	2026-12-03T08:02:47.4092735Z DROIDLAB_FILE before.xml 4af86e26b9f0e52fb28a6f1058e92969d4fa4412152ec24cf0428d2004f40570
+proof	Build and execute standalone journey	2026-12-03T08:02:47.4220833Z DROIDLAB_END
+proof	Build and execute standalone journey	2026-12-03T08:02:47.4230571Z ##[error]Process completed with exit code 1.
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	﻿2026-12-03T08:02:47.4333400Z Post job cleanup.
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:02:47.4974851Z [command]/usr/bin/git version
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:02:47.5004567Z git version 2.56.1
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:02:47.5031042Z Temporarily overriding HOME='/home/runner/work/_temp/24eaa980-4c5d-4a67-8637-dcebecfd11a6' before making global git config changes
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:02:47.5032171Z Adding repository directory to the temporary git global config as a safe directory
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:02:47.5033867Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/DroidLab/DroidLab
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:02:47.5063603Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:02:47.5086838Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:02:47.5256379Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+proof	Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683	2026-12-03T08:02:47.5295463Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+proof	Complete job	﻿2026-12-03T08:02:47.5593857Z Cleaning up orphan processes
+proof	Complete job	2026-12-03T08:02:47.5846897Z Terminate orphan process: pid (3002) (adb)
+proof	Complete job	2026-12-03T08:02:47.5868967Z Terminate orphan process: pid (3050) (qemu-system-x86_64-headless)
+proof	Complete job	2026-12-03T08:02:47.5892909Z Terminate orphan process: pid (3057) (crashpad_handler)
+proof	Complete job	2026-12-03T08:02:47.5925305Z Terminate orphan process: pid (3344) (emulator)
+proof	Complete job	2026-12-03T08:02:47.5966764Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

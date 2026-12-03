@@ -74,4 +74,37 @@ Local mocked unit tests (`tests/test_cloud_proof.py`), Bash syntax (`bash -n`), 
   2. Install `libpulse0` (or verify `ldd` on `qemu-system-x86_64` on `ubuntu-24.04`, e.g., `sudo apt-get update && sudo apt-get install -y libpulse0`) or locate bundled emulator libs if present under `$ANDROID_HOME/emulator/lib64` before launching the emulator.
   3. Commit, test locally, and request explicit authorization for a fourth manual run.
 
-Retrieved Run 3 evidence is preserved at `docs/evidence/phase2-third-report.json`, `docs/evidence/phase2-third-host-diagnostics.json`, `docs/evidence/phase2-third-emulator.txt`, and `docs/evidence/phase2-third-run.txt`. No fourth run was dispatched.
+Retrieved Run 3 evidence is preserved at `docs/evidence/phase2-third-report.json`, `docs/evidence/phase2-third-host-diagnostics.json`, `docs/evidence/phase2-third-emulator.txt`, and `docs/evidence/phase2-third-run.txt`.
+
+## Fourth authorized run
+
+[Run 47062726100](https://github.com/ALternate-cloud/DroidLab/actions/runs/47062726100) executed commit `4e0f28790af337b27382d05baaadf4d36cf43748` on 3 December 2026 on `ubuntu-24.04` (4 vCPU `Intel(R) Xeon(R) 6973P-C`, ~15.3 GiB RAM). Before dispatch, all 48 tests passed (`0` failed, `0` skipped) in `/tmp/droidlab-tests`. The job lasted 1 minute 58 seconds (`08:00:47Z`–`08:02:55Z` / proof script duration `44.93s`). Exactly one manual dispatch was issued, with no artifact uploads and no paid services.
+
+| Milestone | Actual result |
+|---|---|
+| `libpulse0` & `ldd` dependency check | Passed (`libpulse0` installed; `missing_libraries: []`; `emulator -version` exit 0: `37.3.10.0`) |
+| `ANDROID_AVD_HOME` & `emulator -list-avds` | Passed (`/tmp/proof/avd/proof.ini` and `proof.avd` present; `proof` listed) |
+| Preflight readiness checks | Passed (all 8 checks passed: SDK paths, executables, native libraries, AVD visibility, system image, KVM `0o666` + `-accel-check`, resources, ADB server) |
+| Android 35 boot completion | Passed (`sys.boot_completed=1`, `dev.bootcomplete=1`, `init.svc.bootanim=stopped`, `emulator-5554` `device`) |
+| APK compile, sign & install | Passed (`Performing Incremental Install`, `Success` in `2107 ms`) |
+| App launch & process verification | Passed (`org.droidlab.journey/.Main`, `LaunchState: COLD`, `TotalTime: 1200`, PID `1788`) |
+| Initial UI hierarchy & assertion | Passed (`before.xml` retrieved; `"DroidLab welcome"` assertion passed) |
+| Before screenshot metadata | Captured on device (`before.png`: `54313` bytes, `320x640`, valid PNG header, SHA-256 `922e861331054fa1a970dcd703c622b326b806017843bdc48ddd8740d69ac628`; omitted from public workflow logs) |
+| Automated input & navigation | **Failed** at `tap("Continue")` (`ProofError [application_failure]: UI node not found: Continue`) |
+| `Hello Ada` / `Journey complete` / `after.png` | Not reached |
+| Structured diagnostics & logcat | Passed (`report.json`, `host_diagnostics.json`, `preflight.json`, `emulator.txt`, `logcat.txt`, `before.xml` decoded and SHA-256 verified) |
+
+### Root cause of Run 4 failure
+
+1. **Case-sensitive button label mismatch (`UI node not found: Continue`)**: `fixtures/journey/AndroidManifest.xml` uses `Theme.Material.Light.NoActionBar`, whose `android.widget.Button` sets `textAllCaps=true` by default. Real `before.xml` (`docs/evidence/phase2-fourth-before.xml`) shows the button node as `text="CONTINUE"` (`bounds="[0,65][320,113]"`), while `tap()` in `tools/proof_journey.py` used an exact case-sensitive match (`text in (n.get("text"), n.get("content-desc"))`). The same will affect `Confirm` (`"CONFIRM"`).
+2. **IME back-key risk (observed while reviewing `proof_journey.py`)**: After `input text Ada`, `proof_journey.py` unconditionally sends `keyevent 4` (BACK). If the soft keyboard is not shown on the emulator, `keyevent 4` could exit `Main` instead of dismissing an IME; checking `dumpsys input_method` for `mInputShown=true` before sending `keyevent 4` (or tapping `Continue` directly when visible) prevents that hazard.
+
+### Remaining limitations and next actions
+
+- **Limitations**: Phase 2 remains **incomplete**. The end-to-end UI journey (`Hello Ada`, `Confirm`, `Journey complete`) and `after.png` capture did not complete. Only `before.png` metadata (size, SHA-256, `320x640` dimensions) is available in logs; viewable PNG image retrieval is not implemented under the log-only transport constraint. Interactive cloud testing is not implemented.
+- **Recommended next actions (awaiting Run 5 authorization)**:
+  1. Update `tap()` in `tools/proof_journey.py` to match `text` and `content-desc` case-insensitively (e.g., `.casefold()`), and guard `keyevent 4` so it only runs when `mInputShown=true` (with unit tests covering uppercase Material buttons `"CONTINUE"` / `"CONFIRM"`).
+  2. Decide whether viewable PNG retrieval (required by `ROADMAP.md` Phase 2 acceptance) will use an authorized short-retention workflow artifact upload or another approved channel.
+  3. Request explicit authorization before dispatching Run 5.
+
+Retrieved Run 4 evidence is preserved at `docs/evidence/phase2-fourth-report.json`, `docs/evidence/phase2-fourth-host-diagnostics.json`, `docs/evidence/phase2-fourth-preflight.json`, `docs/evidence/phase2-fourth-emulator.txt`, `docs/evidence/phase2-fourth-before.xml`, `docs/evidence/phase2-fourth-logcat.txt`, and `docs/evidence/phase2-fourth-run.txt`. No fifth run was dispatched.

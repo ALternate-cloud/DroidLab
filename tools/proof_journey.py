@@ -9,11 +9,24 @@ from pathlib import Path
 import re
 import shutil
 import stat as stat_mod
-import struct
 import subprocess
 import sys
 import time
-import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from droidlab.ui import (  # noqa: E402
+    PNG_SIGNATURE,
+    Selector,
+    UISelectorError,
+    decode_and_validate_png,
+    dismiss_keyboard_if_visible,
+    parse_hierarchy,
+    verify_foreground_package,
+    wait_for_node,
+)
 
 DEFAULT_SERIAL = "emulator-5554"
 DEFAULT_BOOT_TIMEOUT_SECONDS = 600
@@ -22,6 +35,8 @@ DEFAULT_ADB_TIMEOUT_SECONDS = 30.0
 DEFAULT_EMULATOR_LOG_MAX_BYTES = 32768
 DEFAULT_LOGCAT_MAX_BYTES = 65536
 DEFAULT_TRANSPORT_MAX_BYTES = 500000
+DEFAULT_SCREENSHOT_MAX_BYTES = 200 * 1024
+SCREENSHOT_ALLOWLIST = ("before.png", "after.png")
 DEFAULT_MIN_FREE_MEM_KB = 3 * 1024 * 1024
 DEFAULT_MIN_FREE_DISK_BYTES = 4 * 1024 * 1024 * 1024
 PRIORITY_ORDER = (
@@ -33,7 +48,6 @@ PRIORITY_ORDER = (
     "before.xml",
     "after.xml",
 )
-PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 ANDROID_ENV_KEYS = (
     "ANDROID_HOME",
     "ANDROID_SDK_ROOT",
@@ -59,6 +73,7 @@ class ProofConfig:
     serial: str = DEFAULT_SERIAL
     apk_path: Path = Path("/tmp/proof/app.apk")
     package: str = "org.droidlab.journey"
+    project_id: str = "standalone-journey-fixture"
     avd_name: str = "proof"
     avd_home: Path | None = None
     out_dir: Path = Path("evidence")
@@ -85,6 +100,8 @@ class ProofConfig:
     emulator_log_max_bytes: int = DEFAULT_EMULATOR_LOG_MAX_BYTES
     logcat_max_bytes: int = DEFAULT_LOGCAT_MAX_BYTES
     transport_max_bytes: int = DEFAULT_TRANSPORT_MAX_BYTES
+    screenshot_max_bytes: int = DEFAULT_SCREENSHOT_MAX_BYTES
+    allow_screenshot_transport: bool = False
     min_free_mem_kb: int = DEFAULT_MIN_FREE_MEM_KB
     min_free_disk_bytes: int = DEFAULT_MIN_FREE_DISK_BYTES
     execution_id: str = "local"
@@ -103,12 +120,18 @@ class ProofConfig:
                     pid = int(text)
         android_home_raw = os.environ.get("ANDROID_HOME")
         avd_home_raw = os.environ.get("ANDROID_AVD_HOME")
+        project_id = "standalone-journey-fixture"
+        allow_ss = (
+            os.environ.get("DROIDLAB_ALLOW_FIXTURE_SCREENSHOT_LOG") == "1"
+            and project_id == "standalone-journey-fixture"
+        )
         return cls(
             android_home=Path(android_home_raw) if android_home_raw else None,
             avd_home=Path(avd_home_raw) if avd_home_raw else None,
             system_image=os.environ.get("DROIDLAB_SYSTEM_IMAGE", "system-images;android-35;google_apis;x86_64"),
             emulator_pid=pid,
             boot_timeout_seconds=float(os.environ.get("DROIDLAB_BOOT_TIMEOUT_SECONDS", DEFAULT_BOOT_TIMEOUT_SECONDS)),
+            allow_screenshot_transport=allow_ss,
             execution_id=os.environ.get("GITHUB_RUN_ID", "local"),
             source_revision=os.environ.get("GITHUB_SHA", "unknown"),
         )
@@ -184,20 +207,32 @@ def parse_adb_devices(output: str, serial: str) -> str:
     return "absent"
 
 
-def png_metadata(path: Path) -> dict:
-    """Summarize a PNG artifact without embedding raw image bytes in logs."""
+def png_metadata(
+    path: Path,
+    max_transport_bytes: int = DEFAULT_SCREENSHOT_MAX_BYTES,
+    allow_transport: bool = False,
+) -> dict:
+    """Summarize and validate a PNG screenshot artifact."""
     raw = path.read_bytes()
+    within_limit = len(raw) <= max_transport_bytes
+    can_transport = allow_transport and path.name in SCREENSHOT_ALLOWLIST and within_limit
     info: dict = {
         "file": path.name,
         "size_bytes": len(raw),
         "sha256": hashlib.sha256(raw).hexdigest(),
         "is_png": raw.startswith(PNG_SIGNATURE),
-        "omitted_from_log": True,
+        "within_transport_limit": within_limit,
+        "omitted_from_log": not can_transport,
     }
-    if info["is_png"] and len(raw) >= 24 and raw[12:16] == b"IHDR":
-        width, height = struct.unpack(">II", raw[16:24])
-        info["width"] = width
-        info["height"] = height
+    try:
+        decoded = decode_and_validate_png(raw)
+        info["valid_png"] = True
+        info["width"] = decoded["width"]
+        info["height"] = decoded["height"]
+        info["decoded_bytes"] = decoded["decoded_bytes"]
+    except Exception as exc:
+        info["valid_png"] = False
+        info["validation_error"] = f"{type(exc).__name__}: {exc}"
     return info
 
 
@@ -239,11 +274,7 @@ def _parse_meminfo(proc_root: Path) -> dict[str, int] | None:
 
 
 def _parse_missing_libs(ldd_text: str) -> list[str]:
-    missing = []
-    for line in ldd_text.splitlines():
-        if "not found" in line:
-            missing.append(line.strip())
-    return missing
+    return [line.strip() for line in ldd_text.splitlines() if "not found" in line]
 
 
 def collect_host_diagnostics(config: ProofConfig, run_cmd=_default_run_cmd) -> dict:
@@ -419,7 +450,6 @@ def run_preflight(
     glob_adb = adb_global_fn or (lambda *a: _default_adb_global(config.adb_timeout_seconds, *a))
     checks: dict[str, dict] = {}
 
-    # 1. Android SDK paths
     sdk = config.android_home
     if sdk is None or not sdk.is_dir():
         checks["sdk_paths"] = {"ok": False, "detail": f"ANDROID_HOME missing or not a directory: {sdk}"}
@@ -437,7 +467,6 @@ def run_preflight(
             "detail": "All SDK directories present" if not missing else f"Missing SDK paths: {missing}",
         }
 
-    # 2. Required executables
     emu_bin = sdk / "emulator" / "emulator" if sdk else None
     adb_bin = sdk / "platform-tools" / "adb" if sdk else None
     avdmgr_bin = sdk / "cmdline-tools" / "latest" / "bin" / "avdmanager" if sdk else None
@@ -457,7 +486,6 @@ def run_preflight(
         "detail": "All required executables found" if not exec_missing else f"Missing executables: {exec_missing}",
     }
 
-    # 3. Native shared libraries & emulator -version
     qemu_deps = diag.get("qemu_dependencies") or {}
     missing_libs = qemu_deps.get("missing_libraries") or []
     emu_ver = diag.get("emulator_version") or {}
@@ -472,7 +500,6 @@ def run_preflight(
         else f"Native dependency error (missing_libs={missing_libs}, emulator_version_rc={ver_rc})",
     }
 
-    # 4. AVD visibility
     avd_vis = diag.get("avd_visibility") or {}
     listed = avd_vis.get("emulator_list_avds") or []
     avd_ok = bool(
@@ -492,7 +519,6 @@ def run_preflight(
         else f"AVD '{config.avd_name}' not ready/visible (avd_vis={avd_vis})",
     }
 
-    # 5. System image availability
     sys_img = diag.get("system_image") or {}
     img_ok = bool(sys_img.get("source_properties"))
     checks["system_image"] = {
@@ -503,7 +529,6 @@ def run_preflight(
         else f"System image missing or unreadable: {config.system_image}",
     }
 
-    # 6. KVM permissions & hardware acceleration
     kvm = diag.get("kvm") or {}
     accel = diag.get("accel_check") or {}
     kvm_ok = bool(kvm.get("exists") and kvm.get("readable") and kvm.get("writable") and accel.get("returncode") == 0)
@@ -514,7 +539,6 @@ def run_preflight(
         else f"KVM/accel preflight failed (kvm={kvm}, accel_rc={accel.get('returncode')})",
     }
 
-    # 7. Available memory & disk space
     mem = diag.get("memory") or {}
     mem_avail = mem.get("MemAvailable_kB") if mem.get("MemAvailable_kB") is not None else mem.get("MemTotal_kB")
     disk = diag.get("disk") or {}
@@ -535,7 +559,6 @@ def run_preflight(
         else f"Insufficient host resources (mem_avail_kb={mem_avail}, tmp_free={tmp_free}, sdk_free={sdk_free_bytes})",
     }
 
-    # 8. ADB server readiness
     try:
         adb_out = glob_adb("devices").decode(errors="replace").strip()
         checks["adb_server"] = {"ok": True, "detail": adb_out.splitlines()[0] if adb_out else "adb devices ok"}
@@ -626,20 +649,33 @@ def _priority_sort_key(path: Path) -> tuple[int, str]:
 def emit_log_evidence(
     out_dir: Path,
     max_bytes: int = DEFAULT_TRANSPORT_MAX_BYTES,
+    allow_screenshots: bool = False,
+    screenshot_max_bytes: int = DEFAULT_SCREENSHOT_MAX_BYTES,
     stream=None,
 ) -> list[dict]:
-    """Emit non-screenshot evidence in priority order, skipping oversized files safely."""
+    """Emit diagnostics first, and bounded allowlisted fixture screenshots last if authorized."""
     target = stream if stream is not None else sys.stdout
     emitted: list[dict] = []
     if not out_dir.is_dir():
         return emitted
-    candidates = [p for p in out_dir.iterdir() if p.is_file() and p.suffix.lower() != ".png"]
-    for path in sorted(candidates, key=_priority_sort_key):
+
+    non_png = [p for p in out_dir.iterdir() if p.is_file() and p.suffix.lower() != ".png"]
+    ordered_paths = sorted(non_png, key=_priority_sort_key)
+
+    if allow_screenshots:
+        for ss_name in SCREENSHOT_ALLOWLIST:
+            ss_path = out_dir / ss_name
+            if ss_path.is_file():
+                ordered_paths.append(ss_path)
+
+    for path in ordered_paths:
+        is_ss = path.suffix.lower() == ".png"
+        limit = screenshot_max_bytes if is_ss else max_bytes
         raw = path.read_bytes()
         digest = hashlib.sha256(raw).hexdigest()
-        if len(raw) > max_bytes:
+        if len(raw) > limit:
             print(
-                f"DROIDLAB_FILE_SKIPPED {path.name} size={len(raw)} sha256={digest} limit={max_bytes}",
+                f"DROIDLAB_FILE_SKIPPED {path.name} size={len(raw)} sha256={digest} limit={limit}",
                 file=target,
                 flush=True,
             )
@@ -652,6 +688,57 @@ def emit_log_evidence(
         print("DROIDLAB_END", file=target, flush=True)
         emitted.append({"file": path.name, "status": "emitted", "size_bytes": len(raw), "sha256": digest})
     return emitted
+
+
+def extract_and_validate_log_evidence(log_text: str, dest_dir: Path) -> dict:
+    """Decode DROIDLAB_FILE payloads from workflow logs, verify SHA-256, and validate PNGs."""
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    decoded_files: dict[str, dict] = {}
+    skipped_files: list[str] = []
+    name: str | None = None
+    expected_sha: str | None = None
+    chunks: list[str] = []
+
+    for line in log_text.splitlines():
+        if "DROIDLAB_FILE_SKIPPED " in line:
+            skipped_files.append(line.split("DROIDLAB_FILE_SKIPPED ", 1)[1].strip())
+        elif "DROIDLAB_FILE " in line:
+            part = line.split("DROIDLAB_FILE ", 1)[1].strip()
+            name, expected_sha = part.split(" ", 1)
+            chunks = []
+        elif "DROIDLAB_DATA " in line:
+            chunks.append(line.split("DROIDLAB_DATA ", 1)[1].strip())
+        elif line.rstrip().endswith("DROIDLAB_END") and name is not None:
+            raw = base64.b64decode("".join(chunks))
+            actual_sha = hashlib.sha256(raw).hexdigest()
+            if actual_sha != expected_sha:
+                raise ValueError(f"SHA-256 mismatch for {name}: got {actual_sha}, expected {expected_sha}")
+            target = dest_dir / Path(name).name
+            target.write_bytes(raw)
+            entry: dict = {"path": str(target), "size_bytes": len(raw), "sha256": actual_sha}
+            if target.suffix.lower() == ".png":
+                entry["png"] = decode_and_validate_png(raw)
+            decoded_files[Path(name).name] = entry
+            name = None
+
+    comparison = None
+    if "before.png" in decoded_files and "after.png" in decoded_files:
+        b = decoded_files["before.png"]
+        a = decoded_files["after.png"]
+        comparison = {
+            "before_sha256": b["sha256"],
+            "after_sha256": a["sha256"],
+            "hashes_differ": b["sha256"] != a["sha256"],
+            "dimensions_match": (
+                b["png"]["width"] == a["png"]["width"] and b["png"]["height"] == a["png"]["height"]
+            ),
+        }
+
+    return {
+        "files": decoded_files,
+        "skipped": skipped_files,
+        "screenshot_comparison": comparison,
+    }
 
 
 def _collect_adb_diagnostics(config: ProofConfig, adb_device_fn, adb_global_fn) -> dict:
@@ -676,17 +763,24 @@ def _collect_adb_diagnostics(config: ProofConfig, adb_device_fn, adb_global_fn) 
 
 
 def _base_report(config: ProofConfig) -> dict:
+    limitations = ["Automated CI only"]
+    if config.allow_screenshot_transport:
+        limitations.append(
+            f"Temporary synthetic-fixture Base64 screenshot log transport (max {config.screenshot_max_bytes} bytes per image)"
+        )
+    else:
+        limitations.append("Screenshots omitted from public workflow logs")
     return {
         "schema_version": 1,
         "execution_id": config.execution_id,
-        "project_id": "standalone-journey-fixture",
+        "project_id": config.project_id,
         "source_revision": config.source_revision,
         "backend": "github-actions",
         "device": {"serial": config.serial, "api": 35},
         "boot_timeout_seconds": config.boot_timeout_seconds,
         "events": [],
         "status": "running",
-        "limitations": ["Automated CI only", "Screenshots omitted from public workflow logs"],
+        "limitations": limitations,
         "diagnostic_errors": {},
     }
 
@@ -743,7 +837,7 @@ def run_preflight_mode(
     }
     report["duration_seconds"] = monotonic_fn() - start
     config.out_dir.joinpath("report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    emit_log_evidence(config.out_dir, max_bytes=config.transport_max_bytes, stream=stream)
+    emit_log_evidence(config.out_dir, max_bytes=config.transport_max_bytes, allow_screenshots=False, stream=stream)
     return 1, report
 
 
@@ -772,29 +866,35 @@ def run_proof(
         dev_adb("shell", "uiautomator", "dump", "/sdcard/window.xml")
         return dev_adb("exec-out", "cat", "/sdcard/window.xml")
 
-    def tap(text: str) -> None:
-        root = ET.fromstring(hierarchy())
-        node = next(
-            (n for n in root.iter("node") if text in (n.get("text"), n.get("content-desc"))),
-            None,
-        )
-        if node is None:
-            raise ProofError("application_failure", f"UI node not found: {text}")
-        coords = re.findall(r"\d+", node.get("bounds") or "")
-        if len(coords) != 4:
-            raise ProofError("application_failure", f"Invalid bounds for UI node {text}: {node.get('bounds')}")
-        x1, y1, x2, y2 = map(int, coords)
-        dev_adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+    def tap_selector(selectors, timeout_seconds: float = 20.0) -> None:
+        try:
+            node, _ = wait_for_node(
+                hierarchy,
+                selectors,
+                timeout_seconds=timeout_seconds,
+                poll_interval_seconds=min(1.0, config.poll_interval_seconds),
+                sleep_fn=sleep_fn,
+                monotonic_fn=monotonic_fn,
+            )
+            x, y = node.center()
+        except UISelectorError as exc:
+            raise ProofError("application_failure", str(exc)) from exc
+        dev_adb("shell", "input", "tap", str(x), str(y))
 
-    def assertion(text: str) -> bytes:
-        deadline = monotonic_fn() + 20.0
-        while monotonic_fn() < deadline:
-            xml = hierarchy()
-            if any(n.get("text") == text for n in ET.fromstring(xml).iter("node")):
-                events.append({"assertion": text, "passed": True})
-                return xml
-            sleep_fn(min(1.0, config.poll_interval_seconds))
-        raise ProofError("application_failure", f"UI assertion failed: {text}")
+    def assertion(text: str, timeout_seconds: float = 20.0) -> bytes:
+        try:
+            _, xml_bytes = wait_for_node(
+                hierarchy,
+                Selector(text=text, enabled=True),
+                timeout_seconds=timeout_seconds,
+                poll_interval_seconds=min(1.0, config.poll_interval_seconds),
+                sleep_fn=sleep_fn,
+                monotonic_fn=monotonic_fn,
+            )
+        except UISelectorError as exc:
+            raise ProofError("application_failure", f"UI assertion failed for '{text}': {exc}") from exc
+        events.append({"assertion": text, "passed": True})
+        return xml_bytes
 
     exit_status = 0
     try:
@@ -823,14 +923,30 @@ def run_proof(
             report["pid"] = dev_adb("shell", "pidof", config.package).decode(errors="replace").strip()
             if not report["pid"]:
                 raise ProofError("application_failure", "App process absent")
+
             config.out_dir.joinpath("before.xml").write_bytes(assertion("DroidLab welcome"))
             config.out_dir.joinpath("before.png").write_bytes(dev_adb("exec-out", "screencap", "-p"))
-            tap("Name")
+
+            tap_selector((
+                Selector(resource_id=f"{config.package}:id/name", class_name="android.widget.EditText", enabled=True, clickable=True),
+                Selector(content_desc="Name", class_name="android.widget.EditText", enabled=True, clickable=True),
+            ))
             dev_adb("shell", "input", "text", "Ada")
-            dev_adb("shell", "input", "keyevent", "4")
-            tap("Continue")
+            kb_result = dismiss_keyboard_if_visible(dev_adb, config.package)
+            report["keyboard"] = kb_result
+            if kb_result.get("foreground_ok") is False:
+                raise ProofError("application_failure", f"Application left foreground after keyboard handling: {kb_result}")
+
+            tap_selector((
+                Selector(resource_id=f"{config.package}:id/continue", class_name="android.widget.Button", enabled=True, clickable=True),
+                Selector(text="Continue", class_name="android.widget.Button", enabled=True, clickable=True, ignore_case=True),
+            ))
             assertion("Hello Ada")
-            tap("Confirm")
+
+            tap_selector((
+                Selector(resource_id=f"{config.package}:id/confirm", class_name="android.widget.Button", enabled=True, clickable=True),
+                Selector(text="Confirm", class_name="android.widget.Button", enabled=True, clickable=True, ignore_case=True),
+            ))
             config.out_dir.joinpath("after.xml").write_bytes(assertion("Journey complete"))
             config.out_dir.joinpath("after.png").write_bytes(dev_adb("exec-out", "screencap", "-p"))
             report["status"] = "passed"
@@ -869,6 +985,12 @@ def run_proof(
             diagnostic_errors["adb_diagnostics"] = f"{type(exc).__name__}: {exc}"
 
         try:
+            fg_ok, fg_diag = verify_foreground_package(dev_adb, config.package)
+            report["foreground_check"] = {"foreground_ok": fg_ok, **fg_diag}
+        except Exception as exc:
+            diagnostic_errors["foreground_check"] = f"{type(exc).__name__}: {exc}"
+
+        try:
             host_diag = collect_host_diagnostics(config, run_cmd=run_cmd)
             config.out_dir.joinpath("host_diagnostics.json").write_text(json.dumps(host_diag, indent=2), encoding="utf-8")
             report["host_diagnostics_summary"] = _host_summary(host_diag)
@@ -901,8 +1023,26 @@ def run_proof(
         try:
             screenshots = {}
             for png_path in sorted(config.out_dir.glob("*.png")):
-                screenshots[png_path.name] = png_metadata(png_path)
+                screenshots[png_path.name] = png_metadata(
+                    png_path,
+                    max_transport_bytes=config.screenshot_max_bytes,
+                    allow_transport=config.allow_screenshot_transport,
+                )
             report["screenshots"] = screenshots
+            if "before.png" in screenshots and "after.png" in screenshots:
+                b_info = screenshots["before.png"]
+                a_info = screenshots["after.png"]
+                report["screenshot_comparison"] = {
+                    "before_sha256": b_info["sha256"],
+                    "after_sha256": a_info["sha256"],
+                    "hashes_differ": b_info["sha256"] != a_info["sha256"],
+                    "dimensions_match": (
+                        b_info.get("width") == a_info.get("width")
+                        and b_info.get("height") == a_info.get("height")
+                    ),
+                    "before_valid_png": b_info.get("valid_png"),
+                    "after_valid_png": a_info.get("valid_png"),
+                }
         except Exception as exc:
             diagnostic_errors["screenshots"] = f"{type(exc).__name__}: {exc}"
 
@@ -913,7 +1053,13 @@ def run_proof(
             diagnostic_errors["report_write"] = f"{type(exc).__name__}: {exc}"
 
         try:
-            emit_log_evidence(config.out_dir, max_bytes=config.transport_max_bytes, stream=stream)
+            emit_log_evidence(
+                config.out_dir,
+                max_bytes=config.transport_max_bytes,
+                allow_screenshots=config.allow_screenshot_transport,
+                screenshot_max_bytes=config.screenshot_max_bytes,
+                stream=stream,
+            )
         except Exception as exc:
             print(f"DROIDLAB_TRANSPORT_ERROR {type(exc).__name__}: {exc}", file=stream or sys.stdout, flush=True)
 

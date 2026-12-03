@@ -147,4 +147,5 @@ for _ in $(seq 1 40); do
 done
 
 export DROIDLAB_EMULATOR_PID="$(cat /tmp/proof/emulator.pid 2>/dev/null || true)"
+export DROIDLAB_ALLOW_FIXTURE_SCREENSHOT_LOG=1
 python3 tools/proof_journey.py
