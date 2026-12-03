@@ -9,6 +9,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         TextView label = new TextView(this);
+        label.setId(R.id.hello_message);
         label.setText("Gradle Hello");
         setContentView(label);
     }

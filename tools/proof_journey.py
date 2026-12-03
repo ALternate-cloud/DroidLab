@@ -36,7 +36,7 @@ DEFAULT_EMULATOR_LOG_MAX_BYTES = 32768
 DEFAULT_LOGCAT_MAX_BYTES = 65536
 DEFAULT_TRANSPORT_MAX_BYTES = 500000
 DEFAULT_SCREENSHOT_MAX_BYTES = 200 * 1024
-SCREENSHOT_ALLOWLIST = ("before.png", "after.png")
+SCREENSHOT_ALLOWLIST = ("before.png", "after.png", "failure.png")
 DEFAULT_MIN_FREE_MEM_KB = 3 * 1024 * 1024
 DEFAULT_MIN_FREE_DISK_BYTES = 4 * 1024 * 1024 * 1024
 PRIORITY_ORDER = (
@@ -47,6 +47,7 @@ PRIORITY_ORDER = (
     "logcat.txt",
     "before.xml",
     "after.xml",
+    "failure.xml",
 )
 ANDROID_ENV_KEYS = (
     "ANDROID_HOME",
@@ -943,8 +944,8 @@ def run_proof(
             dev_adb("shell", "input", "text", "Ada")
             kb_result = dismiss_keyboard_if_visible(dev_adb, config.package)
             report["keyboard"] = kb_result
-            if kb_result.get("foreground_ok") is False:
-                raise ProofError("application_failure", f"Application left foreground after keyboard handling: {kb_result}")
+            if kb_result.get("foreground_ok") is not True:
+                raise ProofError("application_failure", f"Application foreground verification failed after keyboard handling: {kb_result}")
 
             tap_selector((
                 Selector(resource_id=f"{config.package}:id/continue", class_name="android.widget.Button", enabled=True, clickable=True),
@@ -1024,7 +1025,7 @@ def run_proof(
             diagnostic_errors["emulator_log"] = f"{type(exc).__name__}: {exc}"
 
         try:
-            logcat_bytes = dev_adb("logcat", "-d", "-t", "150")[: config.logcat_max_bytes]
+            logcat_bytes = dev_adb("logcat", "-v", "time", "-d", "-t", "150")[: config.logcat_max_bytes]
             config.out_dir.joinpath("logcat.txt").write_bytes(logcat_bytes)
         except Exception as exc:
             diagnostic_errors["logcat"] = f"{type(exc).__name__}: {exc}"

@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 
-from droidlab.apk_runner import load_approved_synthetic_apk_provenance, validate_apk_transfer
+from droidlab.apk_runner import execute_apk_journey, load_approved_synthetic_apk_provenance, validate_apk_transfer
 from droidlab.backends import validate_execution_request
 from droidlab.errors import LabError
 from droidlab.evidence import BoundedLogTransport, manifest_from_decoded_files
@@ -17,6 +17,13 @@ from droidlab.github_backend import GitHubActionsBackend
 from droidlab.gradle import build_gradle_plan, discover_built_apks, run_gradle_build, validate_gradle_wrapper
 from droidlab.proc import run_bounded_command
 from droidlab import store
+from droidlab.ui import (
+    AmbiguousElementError,
+    Selector,
+    parse_hierarchy,
+    require_foreground_package,
+    select_node,
+)
 from tests.test_cloud_proof import make_fake_png
 from tests.test_phase2b import _encode_log_block
 from tools import cloud_execute as ce
@@ -502,3 +509,238 @@ class Phase2BIntegrationTests(unittest.TestCase):
         self.assertIn("native_libraries", pf["failed_checks"])
         self.assertIn("kvm", pf["failed_checks"])
         self.assertIn("avd_visibility", pf["failed_checks"])
+
+    def test_run7_duplicate_text_resource_id_and_strict_ambiguity(self):
+        # Verify gradle-hello defines hello_message resource ID and assigns it in MainActivity
+        ids_xml = (ROOT / "fixtures" / "native" / "gradle-hello" / "app" / "src" / "main" / "res" / "values" / "ids.xml").read_text(encoding="utf-8")
+        self.assertIn('name="hello_message"', ids_xml)
+        main_java = (ROOT / "fixtures" / "native" / "gradle-hello" / "app" / "src" / "main" / "java" / "org" / "droidlab" / "gradlehello" / "MainActivity.java").read_text(encoding="utf-8")
+        self.assertIn("R.id.hello_message", main_java)
+
+        # Simulate Android ActionBar title + MainActivity TextView both displaying "Gradle Hello"
+        dup_xml = (
+            b"<?xml version='1.0' encoding='UTF-8'?>"
+            b"<hierarchy>"
+            b"<node text='Gradle Hello' resource-id='org.droidlab.gradlehello:id/hello_message' class='android.widget.TextView' enabled='true' clickable='false' bounds='[0,0][320,640]'/>"
+            b"<node text='Gradle Hello' resource-id='' class='android.widget.TextView' enabled='true' clickable='false' bounds='[16,38][126,66]'/>"
+            b"</hierarchy>"
+        )
+        nodes = parse_hierarchy(dup_xml)
+        # Strict ambiguity still rejects text-only selector
+        with self.assertRaises(AmbiguousElementError):
+            select_node(nodes, Selector(text="Gradle Hello", enabled=True))
+        # Resource ID + expected text resolves uniquely
+        matched = select_node(nodes, Selector(resource_id="org.droidlab.gradlehello:id/hello_message", text="Gradle Hello", enabled=True))
+        self.assertEqual(matched.resource_id, "org.droidlab.gradlehello:id/hello_message")
+        self.assertEqual(matched.bounds, (0, 0, 320, 640))
+
+    def test_run7_failure_evidence_order_partial_results_and_cleanup_preservation(self):
+        apk_meta = {"package": "org.droidlab.gradlehello", "sha256": "a" * 64, "apk_path": "/tmp/app.apk"}
+        before_png = make_fake_png(8, 8)
+        fail_png = make_fake_png(12, 12)
+        call_log: list[tuple[str, ...]] = []
+        dup_xml = (
+            b"<?xml version='1.0' encoding='UTF-8'?>"
+            b"<hierarchy>"
+            b"<node text='First OK' resource-id='org.droidlab.gradlehello:id/ok' class='android.widget.TextView' enabled='true' clickable='false' bounds='[0,0][100,40]'/>"
+            b"<node text='Gradle Hello' resource-id='' class='android.widget.TextView' enabled='true' clickable='false' bounds='[0,40][100,80]'/>"
+            b"<node text='Gradle Hello' resource-id='' class='android.widget.TextView' enabled='true' clickable='false' bounds='[10,80][100,120]'/>"
+            b"</hierarchy>"
+        )
+
+        def fail_ui_adb(*args):
+            call_log.append(args)
+            if args[:2] == ("install", "-r"):
+                return b"Success\n"
+            if args[:3] == ("shell", "cmd", "package"):
+                return b"org.droidlab.gradlehello/.MainActivity\n"
+            if args[:3] == ("shell", "am", "start"):
+                return b"Status: ok\n"
+            if args[:2] == ("shell", "pidof"):
+                return b"3333\n"
+            if args[:2] == ("shell", "dumpsys"):
+                return b"mCurrentFocus=Window{1 u0 org.droidlab.gradlehello/.MainActivity}\n"
+            if args == ("exec-out", "cat", "/sdcard/window.xml"):
+                return dup_xml
+            if args == ("exec-out", "screencap", "-p"):
+                # Return distinct failure PNG on second screencap call
+                return before_png if sum(1 for c in call_log if c == ("exec-out", "screencap", "-p")) == 1 else fail_png
+            if args[:1] == ("logcat",):
+                self.assertIn("-v", args)
+                self.assertIn("time", args)
+                return b"12-03 09:00:00.000 I/ActivityTaskManager: Displayed org.droidlab.gradlehello\n"
+            return b""
+
+        partial: dict = {}
+        out_dir = self.root / "fail_ev"
+        steps = [
+            {"action": "assert", "label": "First OK", "selector": {"text": "First OK"}},
+            {"action": "assert", "label": "Ambiguous Check", "selector": {"text": "Gradle Hello"}},
+        ]
+        with self.assertRaises(LabError) as err_ctx:
+            execute_apk_journey(
+                apk_meta,
+                "emulator-5554",
+                fail_ui_adb,
+                out_dir=out_dir,
+                steps=steps,
+                foreground_attempts=2,
+                foreground_retry_delay_seconds=0.0,
+                result_out=partial,
+            )
+
+        self.assertEqual(err_ctx.exception.code, "ui_assertion_failed")
+        self.assertIsNotNone(err_ctx.exception.details)
+        # Verify evidence (logcat, failure.xml, failure.png) collected BEFORE am force-stop
+        force_stop_idx = call_log.index(("shell", "am", "force-stop", "org.droidlab.gradlehello"))
+        logcat_idx = next(i for i, c in enumerate(call_log) if c[:1] == ("logcat",))
+        self.assertLess(logcat_idx, force_stop_idx)
+        self.assertTrue((out_dir / "logcat.txt").is_file())
+        self.assertTrue((out_dir / "failure.xml").is_file())
+        self.assertTrue((out_dir / "failure.png").is_file())
+        self.assertEqual([s["name"] for s in partial["screenshots"]], ["before.png", "failure.png"])
+        self.assertEqual(len(partial["assertions"]), 1)
+        self.assertEqual(partial["assertions"][0]["assertion"], "First OK")
+        self.assertEqual(partial["install"]["status"], "succeeded")
+        self.assertEqual(partial["foreground_activity"], "org.droidlab.gradlehello/.MainActivity")
+        self.assertTrue(partial["foreground"]["verified"])
+        self.assertEqual(partial["failure"]["category"], "ui_assertion_failed")
+        self.assertTrue(partial["cleanup"]["succeeded"])
+
+        # Diagnostic collector failures & cleanup failures must NOT overwrite original failure
+        def diag_and_cleanup_fail_adb(*args):
+            if args[:1] == ("logcat",):
+                raise OSError("logcat broken")
+            if args[:2] == ("shell", "uiautomator") and sum(1 for c in call_log2 if c[:1] == ("logcat",)) >= 1:
+                raise OSError("uiautomator broken")
+            if args[:3] == ("shell", "am", "force-stop"):
+                raise OSError("force-stop failed")
+            res = fail_ui_adb(*args)
+            if args == ("exec-out", "screencap", "-p") and sum(1 for c in call_log2 if c == ("exec-out", "screencap", "-p")) >= 2:
+                raise OSError("screencap broken")
+            return res
+
+        call_log2: list[tuple[str, ...]] = []
+
+        def tracked_diag_fail_adb(*args):
+            call_log2.append(args)
+            return diag_and_cleanup_fail_adb(*args)
+
+        partial2: dict = {}
+        with self.assertRaises(LabError) as err2_ctx:
+            execute_apk_journey(
+                apk_meta,
+                "emulator-5554",
+                tracked_diag_fail_adb,
+                out_dir=self.root / "diag_fail",
+                steps=steps,
+                foreground_attempts=2,
+                foreground_retry_delay_seconds=0.0,
+                result_out=partial2,
+            )
+        self.assertEqual(err2_ctx.exception.code, "ui_assertion_failed")
+        self.assertEqual(partial2["failure"]["category"], "ui_assertion_failed")
+        self.assertIn("Ambiguous UI match", partial2["failure"]["message"])
+        self.assertIn("logcat", partial2["diagnostic_errors"])
+        self.assertIn("failure_hierarchy", partial2["diagnostic_errors"])
+        self.assertIn("failure_screenshot", partial2["diagnostic_errors"])
+        self.assertFalse(partial2["cleanup"]["succeeded"])
+        self.assertIn("force-stop", partial2["cleanup"]["errors"][0])
+
+    def test_run7_unknown_and_retried_foreground_verification(self):
+        # Transient unknown foreground resolves cleanly on bounded retry
+        responses = [b"", b"", b"mCurrentFocus=Window{1 u0 org.droidlab.gradlehello/.MainActivity}\n"]
+        sleeps: list[float] = []
+
+        def flaky_fg(*args):
+            if args == ("shell", "dumpsys", "window", "displays"):
+                return responses.pop(0) if responses else b""
+            return b""
+
+        fg_ok = require_foreground_package(
+            flaky_fg,
+            "org.droidlab.gradlehello",
+            attempts=3,
+            retry_delay_seconds=0.5,
+            sleep_fn=sleeps.append,
+        )
+        self.assertTrue(fg_ok["verified"])
+        self.assertEqual(fg_ok["attempts"], 3)
+        self.assertEqual(sleeps, [0.5, 0.5])
+
+        # Persistent unknown foreground raises actionable foreground_unknown (never succeeds)
+        sleeps_unk: list[float] = []
+        with self.assertRaises(LabError) as unk_ctx:
+            require_foreground_package(
+                lambda *_a: b"unrelated dumpsys\n",
+                "org.droidlab.gradlehello",
+                attempts=3,
+                retry_delay_seconds=0.25,
+                sleep_fn=sleeps_unk.append,
+            )
+        self.assertEqual(unk_ctx.exception.code, "foreground_unknown")
+        self.assertEqual(sleeps_unk, [0.25, 0.25])
+
+        # execute_apk_journey fails with foreground_unknown and still collects logcat/failure screenshot/cleanup
+        apk_meta = {"package": "org.droidlab.gradlehello", "sha256": "b" * 64, "apk_path": "/tmp/app.apk"}
+        png = make_fake_png(8, 8)
+        partial: dict = {}
+
+        def unknown_fg_adb(*args):
+            if args[:2] == ("install", "-r"):
+                return b"Success\n"
+            if args[:3] == ("shell", "cmd", "package"):
+                return b"org.droidlab.gradlehello/.MainActivity\n"
+            if args[:3] == ("shell", "am", "start"):
+                return b"Status: ok\n"
+            if args[:2] == ("shell", "pidof"):
+                return b"4444\n"
+            if args[:2] == ("shell", "dumpsys"):
+                return b""
+            if args == ("exec-out", "cat", "/sdcard/window.xml"):
+                return b"<hierarchy><node text='x' enabled='true' bounds='[0,0][10,10]'/></hierarchy>"
+            if args == ("exec-out", "screencap", "-p"):
+                return png
+            if args[:1] == ("logcat",):
+                return b"12-03 09:00:00.000 I/ActivityManager: started\n"
+            return b""
+
+        out_dir = self.root / "unk_fg"
+        with self.assertRaises(LabError) as run_unk_ctx:
+            execute_apk_journey(
+                apk_meta,
+                "emulator-5554",
+                unknown_fg_adb,
+                out_dir=out_dir,
+                foreground_attempts=2,
+                foreground_retry_delay_seconds=0.0,
+                sleep_fn=lambda _s: None,
+                result_out=partial,
+            )
+        self.assertEqual(run_unk_ctx.exception.code, "foreground_unknown")
+        self.assertFalse(partial["foreground"]["verified"])
+        self.assertTrue((out_dir / "logcat.txt").is_file())
+        self.assertTrue((out_dir / "failure.png").is_file())
+        self.assertTrue(partial["cleanup"]["succeeded"])
+
+        # Synthetic-fixture transport permits failure.png only when authorized and within size limits
+        decoded = BoundedLogTransport().retrieve(
+            {
+                "log_text": _encode_log_block("failure.png", png),
+                "project_id": "gradle-hello",
+                "project_source": "gradle-hello",
+                "allow_fixture_screenshots": True,
+            },
+            self.root / "fail_ss_ok",
+        )
+        self.assertIn("failure.png", decoded["files"])
+        blocked = BoundedLogTransport().retrieve(
+            {
+                "log_text": _encode_log_block("failure.png", png),
+                "project_id": "private-app",
+                "project_source": "private-app",
+                "allow_fixture_screenshots": True,
+            },
+            self.root / "fail_ss_blocked",
+        )
+        self.assertNotIn("failure.png", blocked["files"])

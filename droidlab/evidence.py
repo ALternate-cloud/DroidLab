@@ -15,7 +15,7 @@ APPROVED_SCREENSHOT_FIXTURE_SOURCES = ("journey-fixture", "gradle-hello", "synth
 APPROVED_SCREENSHOT_PROJECT_IDS = ("standalone-journey-fixture",)
 MAX_BOUNDED_SCREENSHOT_BYTES = 200 * 1024
 MAX_BOUNDED_TEXT_BYTES = 500_000
-SCREENSHOT_ALLOWLIST = ("before.png", "after.png")
+SCREENSHOT_ALLOWLIST = ("before.png", "after.png", "failure.png")
 
 
 def utc_now() -> datetime:
@@ -354,7 +354,7 @@ def manifest_from_decoded_files(
         toolchain={"emulator_version": emu_version, "sdk_version": str(dev.get("api")) if dev.get("api") else None},
         events=events,
         foreground_activity=fg_activity,
-        assertions=list(report.get("events") or []),
+        assertions=list(report["assertions"] if report.get("assertions") is not None else (report.get("events") or [])),
         screenshots=screenshots,
         logs={
             "emulator": files["emulator.txt"]["path"] if "emulator.txt" in files else None,

@@ -2,16 +2,18 @@
 import json
 from pathlib import Path
 import subprocess
+import time
 import zipfile
 
 from .android import inspect_apk
 from .errors import LabError
+from .evidence import utc_now_iso
 from .ui import (
     Selector,
     UISelectorError,
     decode_and_validate_png,
     dismiss_keyboard_if_visible,
-    verify_foreground_package,
+    require_foreground_package,
     wait_for_node,
 )
 
@@ -121,24 +123,47 @@ def execute_apk_journey(
     out_dir: Path,
     steps: list[dict] | None = None,
     uninstall_after: bool = False,
+    foreground_attempts: int = 4,
+    foreground_retry_delay_seconds: float = 0.5,
+    sleep_fn=time.sleep,
+    result_out: dict | None = None,
 ) -> dict:
-    """Install, launch, verify foreground, run optional UI steps, collect evidence, and clean up."""
+    """Install, launch, affirmatively verify foreground, run UI steps, collect evidence before cleanup."""
     out_dir.mkdir(parents=True, exist_ok=True)
     package = apk_meta["package"]
     apk_path = apk_meta["apk_path"]
-    result: dict = {
+    result = result_out if result_out is not None else {}
+    result.clear()
+    result.update({
         "serial": serial,
         "package": package,
         "apk_sha256": apk_meta["sha256"],
+        "install": {"status": "not_run", "output": None},
+        "foreground_activity": None,
+        "foreground": None,
+        "pid": None,
         "events": [],
         "assertions": [],
         "screenshots": [],
+        "hierarchy_files": [],
+        "logcat_path": None,
+        "diagnostic_errors": {},
+        "failure": None,
         "cleanup": {"attempted": False, "succeeded": False, "errors": []},
-    }
+        "status": "running",
+    })
 
     def hierarchy() -> bytes:
         adb_device_fn("shell", "uiautomator", "dump", "/sdcard/window.xml")
         return adb_device_fn("exec-out", "cat", "/sdcard/window.xml")
+
+    def capture_screenshot(filename: str) -> dict:
+        png_bytes = adb_device_fn("exec-out", "screencap", "-p")
+        out_path = out_dir / filename
+        out_path.write_bytes(png_bytes)
+        meta = {"name": filename, "path": str(out_path), **decode_and_validate_png(png_bytes)}
+        result["screenshots"].append(meta)
+        return meta
 
     caught: Exception | None = None
     try:
@@ -146,6 +171,10 @@ def execute_apk_journey(
         if "Failure" in install_out:
             raise LabError("install_failed", f"ADB install failed: {install_out.strip()}")
         result["install"] = {"status": "succeeded", "output": install_out}
+        result["events"].append({
+            "timestamp": utc_now_iso(), "stage": "install", "passed": True,
+            "assertion": f"installed {package}",
+        })
 
         resolved = adb_device_fn("shell", "cmd", "package", "resolve-activity", "--brief", package).decode(
             errors="replace"
@@ -157,53 +186,120 @@ def execute_apk_journey(
         pid = adb_device_fn("shell", "pidof", package).decode(errors="replace").strip()
         if not pid:
             raise LabError("launch_failed", f"Process absent after launch for {package}.")
-        fg_ok, fg_diag = verify_foreground_package(adb_device_fn, package)
-        if fg_ok is False:
-            raise LabError("foreground_mismatch", f"Unexpected foreground app after launch: {fg_diag}")
         result["foreground_activity"] = activity
         result["pid"] = pid
+        result["events"].append({
+            "timestamp": utc_now_iso(), "stage": "launch", "passed": True,
+            "assertion": f"launched {activity} pid={pid}",
+        })
+
+        fg_info = require_foreground_package(
+            adb_device_fn,
+            package,
+            attempts=foreground_attempts,
+            retry_delay_seconds=foreground_retry_delay_seconds,
+            sleep_fn=sleep_fn,
+        )
+        result["foreground"] = fg_info
+        result["events"].append({
+            "timestamp": utc_now_iso(), "stage": "foreground_verify", "passed": True,
+            "assertion": f"foreground={package} (attempts={fg_info['attempts']})",
+        })
 
         before_xml = hierarchy()
         out_dir.joinpath("before.xml").write_bytes(before_xml)
-        before_png = adb_device_fn("exec-out", "screencap", "-p")
-        out_dir.joinpath("before.png").write_bytes(before_png)
-        result["screenshots"].append({"name": "before.png", "path": str(out_dir / "before.png"), **decode_and_validate_png(before_png)})
+        result["hierarchy_files"].append("before.xml")
+        capture_screenshot("before.png")
+        result["events"].append({
+            "timestamp": utc_now_iso(), "stage": "before_capture", "passed": True,
+            "assertion": "captured before.xml and before.png",
+        })
 
         for step in steps or []:
             action = step.get("action")
             selector = Selector(**step["selector"])
             node, _ = wait_for_node(hierarchy, selector, timeout_seconds=float(step.get("timeout_seconds", 20.0)))
             if action == "assert":
-                result["assertions"].append({"assertion": step.get("label") or selector.describe(), "passed": True})
+                label = step.get("label") or selector.describe()
+                assertion_rec = {"timestamp": utc_now_iso(), "stage": "ui_assertion", "passed": True, "assertion": label}
+                result["assertions"].append(assertion_rec)
+                result["events"].append(assertion_rec)
             elif action == "tap":
                 x, y = node.center()
                 adb_device_fn("shell", "input", "tap", str(x), str(y))
+                result["events"].append({
+                    "timestamp": utc_now_iso(), "stage": "ui_step", "passed": True,
+                    "assertion": f"tap {selector.describe()}",
+                })
             elif action == "input":
                 x, y = node.center()
                 adb_device_fn("shell", "input", "tap", str(x), str(y))
                 adb_device_fn("shell", "input", "text", str(step["text"]))
-                kb = dismiss_keyboard_if_visible(adb_device_fn, package)
-                if kb.get("foreground_ok") is False:
-                    raise LabError("foreground_mismatch", "Application left foreground during keyboard dismissal.")
+                kb = dismiss_keyboard_if_visible(
+                    adb_device_fn,
+                    package,
+                    sleep_fn=sleep_fn,
+                    foreground_attempts=foreground_attempts,
+                    foreground_retry_delay_seconds=foreground_retry_delay_seconds,
+                )
+                fg_state = kb.get("foreground_ok")
+                if fg_state is False:
+                    raise LabError("foreground_mismatch", f"Application left foreground during keyboard dismissal: {kb.get('foreground_diag')}")
+                if fg_state is None:
+                    raise LabError("foreground_unknown", f"Foreground state inconclusive after keyboard dismissal: {kb.get('foreground_diag')}")
+                result["events"].append({
+                    "timestamp": utc_now_iso(), "stage": "ui_step", "passed": True,
+                    "assertion": f"input {selector.describe()} keyboard={kb['action']}",
+                })
             else:
                 raise LabError("invalid_request", f"Unsupported UI step action '{action}'.")
 
         after_xml = hierarchy()
         out_dir.joinpath("after.xml").write_bytes(after_xml)
-        after_png = adb_device_fn("exec-out", "screencap", "-p")
-        out_dir.joinpath("after.png").write_bytes(after_png)
-        result["screenshots"].append({"name": "after.png", "path": str(out_dir / "after.png"), **decode_and_validate_png(after_png)})
-        logcat = adb_device_fn("logcat", "-d", "-t", "150")[:65536]
-        out_dir.joinpath("logcat.txt").write_bytes(logcat)
-        result["logcat_path"] = str(out_dir / "logcat.txt")
+        result["hierarchy_files"].append("after.xml")
+        capture_screenshot("after.png")
+        result["events"].append({
+            "timestamp": utc_now_iso(), "stage": "after_capture", "passed": True,
+            "assertion": "captured after.xml and after.png",
+        })
         result["status"] = "succeeded"
     except UISelectorError as exc:
         caught = LabError("ui_assertion_failed", str(exc))
     except (subprocess.SubprocessError, OSError, ValueError) as exc:
         caught = LabError("execution_failed", str(exc))
     except LabError as exc:
+        if isinstance(exc.details, dict) and "foreground" in exc.details:
+            result["foreground"] = exc.details["foreground"]
         caught = exc
     finally:
+        # Collect logcat (and failure UI/screenshot diagnostics if failed) BEFORE application cleanup.
+        try:
+            logcat = adb_device_fn("logcat", "-v", "time", "-d", "-t", "150")[:65536]
+            out_dir.joinpath("logcat.txt").write_bytes(logcat)
+            result["logcat_path"] = str(out_dir / "logcat.txt")
+        except Exception as exc:
+            result["diagnostic_errors"]["logcat"] = f"{type(exc).__name__}: {exc}"
+
+        if caught is not None:
+            orig_code = getattr(caught, "code", "execution_failed")
+            orig_msg = str(caught)
+            result["status"] = "failed"
+            result["failure"] = {"category": orig_code, "type": type(caught).__name__, "message": orig_msg}
+            result["events"].append({
+                "timestamp": utc_now_iso(), "stage": orig_code, "passed": False,
+                "assertion": orig_msg,
+            })
+            try:
+                fail_xml = hierarchy()
+                out_dir.joinpath("failure.xml").write_bytes(fail_xml)
+                result["hierarchy_files"].append("failure.xml")
+            except Exception as exc:
+                result["diagnostic_errors"]["failure_hierarchy"] = f"{type(exc).__name__}: {exc}"
+            try:
+                capture_screenshot("failure.png")
+            except Exception as exc:
+                result["diagnostic_errors"]["failure_screenshot"] = f"{type(exc).__name__}: {exc}"
+
         cleanup_errors: list[str] = []
         result["cleanup"]["attempted"] = True
         try:
@@ -219,10 +315,7 @@ def execute_apk_journey(
         result["cleanup"]["succeeded"] = not cleanup_errors
 
     if caught is not None:
-        if result["cleanup"]["errors"]:
-            raise LabError(
-                getattr(caught, "code", "execution_failed"),
-                f"{caught} (cleanup errors: {result['cleanup']['errors']})",
-            ) from caught
-        raise caught
+        orig_code = getattr(caught, "code", "execution_failed")
+        orig_msg = str(caught)
+        raise LabError(orig_code, orig_msg, details=result) from caught
     return result

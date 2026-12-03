@@ -402,7 +402,14 @@ def execute_request(
         dev_adb("shell", "input", "keyevent", "82")
         steps = None
         if req.project_source == "gradle-hello":
-            steps = [{"action": "assert", "label": "Gradle Hello", "selector": {"text": "Gradle Hello"}}]
+            steps = [{
+                "action": "assert",
+                "label": "Gradle Hello",
+                "selector": {
+                    "resource_id": f"{apk_meta['package']}:id/hello_message",
+                    "text": "Gradle Hello",
+                },
+            }]
         elif req.project_source == "synthetic-apk":
             steps = [{"action": "assert", "label": "Synthetic APK ready", "selector": {"text": "Synthetic APK ready"}}]
         else:
@@ -415,12 +422,34 @@ def execute_request(
                 {"action": "assert", "label": "Journey complete", "selector": {"text": "Journey complete"}},
             ]
 
-        apk_run = execute_apk_journey(apk_meta, "emulator-5554", dev_adb, out_dir=req.out_dir, steps=steps)
-        report["install"] = apk_run["install"]["output"]
-        report["foreground_activity"] = apk_run["foreground_activity"]
-        report["pid"] = apk_run["pid"]
-        events.extend({"timestamp": utc_now_iso(), "stage": "ui_assertion", **a} for a in apk_run["assertions"])
-        report["status"] = "passed"
+        apk_run: dict = {}
+        try:
+            execute_apk_journey(
+                apk_meta,
+                "emulator-5554",
+                dev_adb,
+                out_dir=req.out_dir,
+                steps=steps,
+                result_out=apk_run,
+            )
+            report["status"] = "passed"
+        finally:
+            if apk_run.get("install") and apk_run["install"].get("output") is not None:
+                report["install"] = apk_run["install"]["output"]
+            if apk_run.get("foreground_activity") is not None:
+                report["foreground_activity"] = apk_run["foreground_activity"]
+            if apk_run.get("foreground") is not None:
+                report["foreground"] = apk_run["foreground"]
+            if apk_run.get("pid") is not None:
+                report["pid"] = apk_run["pid"]
+            if apk_run.get("events"):
+                events.extend(apk_run["events"])
+            if apk_run.get("assertions"):
+                report["assertions"] = apk_run["assertions"]
+            if apk_run.get("diagnostic_errors"):
+                report["diagnostic_errors"] = apk_run["diagnostic_errors"]
+            if apk_run.get("cleanup"):
+                report["app_cleanup"] = apk_run["cleanup"]
     except Exception as exc:
         exit_status = 1
         report["status"] = "failed"

@@ -8,6 +8,8 @@ import time
 import xml.etree.ElementTree as ET
 import zlib
 
+from .errors import LabError
+
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _COLOR_CHANNELS = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
 
@@ -306,13 +308,79 @@ def verify_foreground_package(adb_device_fn, package: str) -> tuple[bool | None,
     return fg_ok, diag
 
 
-def dismiss_keyboard_if_visible(adb_device_fn, package: str) -> dict:
+def require_foreground_package(
+    adb_device_fn,
+    package: str,
+    *,
+    attempts: int = 4,
+    retry_delay_seconds: float = 0.5,
+    sleep_fn=time.sleep,
+) -> dict:
+    """Affirmatively verify package holds foreground focus using bounded retries."""
+    total_attempts = max(1, attempts)
+    last_ok: bool | None = None
+    last_diag: dict = {}
+    for attempt in range(1, total_attempts + 1):
+        fg_ok, fg_diag = verify_foreground_package(adb_device_fn, package)
+        if fg_ok is True:
+            return {
+                "verified": True,
+                "foreground_ok": True,
+                "attempts": attempt,
+                "package": package,
+                **fg_diag,
+            }
+        last_ok = fg_ok
+        last_diag = fg_diag
+        if attempt < total_attempts and retry_delay_seconds > 0:
+            sleep_fn(retry_delay_seconds)
+
+    diag_payload = {
+        "verified": False,
+        "foreground_ok": last_ok,
+        "attempts": total_attempts,
+        "package": package,
+        **last_diag,
+    }
+    if last_ok is False:
+        raise LabError(
+            "foreground_mismatch",
+            f"Unexpected foreground app instead of '{package}': {last_diag}",
+            details={"foreground": diag_payload},
+        )
+    raise LabError(
+        "foreground_unknown",
+        f"Unable to affirmatively verify foreground package '{package}' after {total_attempts} attempts: {last_diag}",
+        details={"foreground": diag_payload},
+    )
+
+
+def dismiss_keyboard_if_visible(
+    adb_device_fn,
+    package: str,
+    *,
+    sleep_fn=time.sleep,
+    foreground_attempts: int = 3,
+    foreground_retry_delay_seconds: float = 0.25,
+) -> dict:
     """Dismiss the soft keyboard only if explicitly visible, then verify foreground app."""
+    def check_fg_bounded() -> tuple[bool | None, dict]:
+        fg_ok: bool | None = None
+        fg_diag: dict = {}
+        total = max(1, foreground_attempts)
+        for attempt in range(1, total + 1):
+            fg_ok, fg_diag = verify_foreground_package(adb_device_fn, package)
+            if fg_ok is True:
+                return True, {**fg_diag, "attempts": attempt}
+            if attempt < total and foreground_retry_delay_seconds > 0:
+                sleep_fn(foreground_retry_delay_seconds)
+        return fg_ok, {**fg_diag, "attempts": total}
+
     visible, ime_diag = detect_ime_visibility(adb_device_fn)
     if visible is True:
         adb_device_fn("shell", "input", "keyevent", "4")
         after_visible, after_diag = detect_ime_visibility(adb_device_fn)
-        fg_ok, fg_diag = verify_foreground_package(adb_device_fn, package)
+        fg_ok, fg_diag = check_fg_bounded()
         return {
             "action": "dismissed_with_back",
             "ime_visible_before": True,
@@ -322,7 +390,7 @@ def dismiss_keyboard_if_visible(adb_device_fn, package: str) -> dict:
             "after_diag": after_diag,
             "foreground_diag": fg_diag,
         }
-    fg_ok, fg_diag = verify_foreground_package(adb_device_fn, package)
+    fg_ok, fg_diag = check_fg_bounded()
     return {
         "action": "skipped_not_visible" if visible is False else "skipped_unknown",
         "ime_visible_before": visible,
