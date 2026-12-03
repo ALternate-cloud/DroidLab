@@ -1,0 +1,8 @@
+proof	Build and execute standalone journey	﻿2026-12-03T06:30:50.6826556Z ##[group]Run bash tools/cloud_proof.sh
+proof	Build and execute standalone journey	2026-12-03T06:30:50.6827118Z [36;1mbash tools/cloud_proof.sh[0m
+proof	Build and execute standalone journey	2026-12-03T06:30:50.6863691Z shell: /usr/bin/bash -e {0}
+proof	Build and execute standalone journey	2026-12-03T06:30:50.6864152Z env:
+proof	Build and execute standalone journey	2026-12-03T06:30:50.6864565Z   JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
+proof	Build and execute standalone journey	2026-12-03T06:30:50.6865088Z ##[endgroup]
+proof	Build and execute standalone journey	2026-12-03T06:30:50.6946802Z tools/cloud_proof.sh: line 7: sdkmanager: command not found
+proof	Build and execute standalone journey	2026-12-03T06:30:50.6959244Z ##[error]Process completed with exit code 127.

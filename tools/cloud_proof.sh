@@ -2,6 +2,7 @@
 set -euo pipefail
 mkdir -p /tmp/proof/classes /tmp/proof/dex evidence
 SDK="${ANDROID_HOME:?}"
+export PATH="$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$SDK/emulator:$PATH"
 BT="$SDK/build-tools/35.0.0"
 JAR="$SDK/platforms/android-35/android.jar"
 sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'emulator' 'system-images;android-35;google_apis;x86_64' >/dev/null
